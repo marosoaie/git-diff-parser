@@ -9,6 +9,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only, whatever the repository's default; a job that needs more asks
+# for it.
+permissions:
+  contents: read
+
 jobs:
   tests-and-lint:
     runs-on: macos-26
