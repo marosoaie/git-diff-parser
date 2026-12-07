@@ -1,5 +1,5 @@
 {
-  "originHash" : "02abc31ca181ad73bb2b12837607bc06527a13c9f58a04cf7078aa5f7bade5ba",
+  "originHash" : "6fa30593c20d87fe99854665c18f657c953f8fefd2813bd03fa362d166404f55",
   "pins" : [
     {
       "identity" : "git-diff-parser",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/marosoaie/steward-lang-swift.git",
       "state" : {
-        "revision" : "0e3ac557195e5dcbbd1bdcf3326baa957ff6463f",
-        "version" : "0.5.0"
+        "revision" : "51f17b18294e8a891de5f62dea498b86009cb925",
+        "version" : "0.6.0"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/marosoaie/swift-steward.git",
       "state" : {
-        "revision" : "5b59d802fa72b96c5fc1b7a0849a2426033d32f7",
-        "version" : "0.4.1"
+        "revision" : "a88dc73b03917c36da1b54591134fca37e1c24e1",
+        "version" : "0.5.0"
       }
     },
     {
