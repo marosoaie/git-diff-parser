@@ -9,11 +9,11 @@ import StewardSwift
 @main
 struct Checks: Dangerfile {
     static var rules: [Rule] {
-        diagnostics
+        diagnostics.postingReviewComments()
         noDependencies
         changelog
         thirdPartyNotices
-        valueTypes
+        valueTypes.postingReviewComments()
         documentedPublicAPI
     }
 
