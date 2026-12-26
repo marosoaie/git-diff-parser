@@ -24,8 +24,9 @@ enum GitApply {
         Array(try output(of: ["--summary"], forDiffAt: url))
     }
 
-    static func numstat(forDiffAt url: URL) throws -> [NumstatEntry] {
-        let records = Array(try output(of: ["--numstat", "-z"], forDiffAt: url))
+    static func numstat(forDiffAt url: URL, stripping components: Int? = nil) throws -> [NumstatEntry] {
+        let options = ["--numstat", "-z"] + (components.map { ["-p\($0)"] } ?? [])
+        let records = Array(try output(of: options, forDiffAt: url))
             .split(separator: 0, omittingEmptySubsequences: false)
             .dropLast()
         return try records.map { record in

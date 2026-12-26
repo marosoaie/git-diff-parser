@@ -110,6 +110,9 @@ default, so it takes only the events it needs.
   SHA-256.
 - Paths with any bytes: git's quoting is undone, and the summary and the
   full model keep each path as the exact bytes git wrote.
+  With `git diff --no-prefix`, the paired names on the `diff --git`
+  line preserve directories such as `a/` and `b/` even when the file
+  is added or deleted.
 - `git show`, `git log -p`, and `git format-patch` streams, whose commit
   messages and mail headers the full model keeps in place.
 - Plain `diff -u` and `diff -ruN`, including GNU diff's epoch timestamps,
