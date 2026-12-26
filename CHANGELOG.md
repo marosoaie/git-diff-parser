@@ -5,6 +5,15 @@ Every notable change to GitDiffKit. The format follows
 follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
 1.0, a minor version may break the API.
 
+## Unreleased
+
+### Fixed
+
+- When parsing `git diff --no-prefix`, GitDiffKit now keeps literal
+  directories named `a`, `b`, `c`, `i`, `o` or `w` on added and deleted
+  files. For example, adding `a/New.swift` no longer marks `New.swift`
+  at the repository root as changed.
+
 ## 0.4.0 — 2026-11-20
 
 A rename: in a name, "lines" now means lines of text, and the API that
