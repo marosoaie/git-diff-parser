@@ -225,9 +225,9 @@ struct FileHeaderParser: Sendable {
     }
 
     private var sidePaths: (old: DiffPath?, new: DiffPath?) {
-        // With /dev/null, a name already matching the resolved diff --git
+        // With /dev/null, a name already matching the resolved git header
         // path has a literal leading directory, even if it looks like a prefix.
-        if format == .git, let gitLinePath {
+        if let gitLinePath {
             if oldSide == .devNull, newSide == .path(gitLinePath.bytes) { return (nil, gitLinePath) }
             if newSide == .devNull, oldSide == .path(gitLinePath.bytes) { return (gitLinePath, nil) }
         }
