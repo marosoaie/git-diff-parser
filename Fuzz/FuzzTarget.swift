@@ -56,19 +56,26 @@ enum FuzzTarget {
 
     private static func changedLineNumbers(of bytes: [UInt8], chunkSize: Int = .max) -> ChangedLineNumbers {
         var parser = DiffEventParser(consumer: ChangedLineNumbers.Collector())
-        chunks(of: bytes, size: chunkSize).forEach { parser.consume($0) }
+        // Each chunk advances the same streaming parser.
+        for chunk in chunks(of: bytes, size: chunkSize) {
+            parser.consume(chunk)
+        }
         return parser.finalize().changedLineNumbers
     }
 
     private static func summary(of bytes: [UInt8], chunkSize: Int = .max) -> DiffSummary {
         var parser = DiffEventParser(consumer: DiffSummary.Collector())
-        chunks(of: bytes, size: chunkSize).forEach { parser.consume($0) }
+        for chunk in chunks(of: bytes, size: chunkSize) {
+            parser.consume(chunk)
+        }
         return parser.finalize().summary
     }
 
     private static func model(of bytes: [UInt8], chunkSize: Int = .max) -> Diff {
         var parser = DiffEventParser<Diff.Collector>()
-        chunks(of: bytes, size: chunkSize).forEach { parser.consume($0) }
+        for chunk in chunks(of: bytes, size: chunkSize) {
+            parser.consume(chunk)
+        }
         return parser.finalize().diff
     }
 

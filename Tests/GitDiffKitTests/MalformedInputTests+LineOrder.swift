@@ -92,7 +92,8 @@ extension MalformedInputTests {
         let header = FileHeader(format: .git, change: .modified, oldPath: path, newPath: path)
         let none: [UInt8] = []
         collector.beginFile(header, rawHeader: none.span)
-        lines.forEach { number in
+        // Drive one collector through the complete sequence of events.
+        for number in lines {
             if filePerLine {
                 collector.endFile()
                 collector.beginFile(header, rawHeader: none.span)

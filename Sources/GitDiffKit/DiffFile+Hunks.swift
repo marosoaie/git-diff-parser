@@ -14,7 +14,10 @@ extension DiffFile {
         /// Creates a collection holding copies of `hunks`, packed.
         public init(_ hunks: some Sequence<DiffHunk>) {
             var storage = Storage()
-            hunks.forEach { storage.append($0) }
+            // Append directly to the shared arena without copying its buffers.
+            for hunk in hunks {
+                storage.append(hunk)
+            }
             self.init(of: storage)
         }
 

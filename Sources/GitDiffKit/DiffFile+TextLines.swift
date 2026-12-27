@@ -23,7 +23,8 @@ extension DiffFile {
         /// Creates a collection holding copies of `lines`, packed.
         public init(_ lines: some Sequence<DiffTextLine>) {
             self.init(bytes: [], records: [], range: 0..<0)
-            lines.forEach { line in
+            // Append directly to the shared arena without copying its buffers.
+            for line in lines {
                 let content = line.content
                 append(content.span, endsWithCarriageReturn: line.endsWithCarriageReturn)
             }

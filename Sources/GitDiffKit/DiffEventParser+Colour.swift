@@ -37,7 +37,8 @@ extension DiffEventParser {
         guard let firstEscape = bytes.firstIndex(of: DiffSyntax.escape) else { return bytes }
         var plain = Array(bytes[..<firstEscape])
         plain.reserveCapacity(bytes.count)
-        bytes[firstEscape...].forEach { byte in
+        // Removing an escape can expose another in the accumulated bytes.
+        for byte in bytes[firstEscape...] {
             plain.append(byte)
             if byte == UInt8(ascii: "m"), let start = colourCodeStart(endingAt: plain) {
                 plain.removeSubrange(start...)

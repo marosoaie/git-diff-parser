@@ -60,8 +60,9 @@ extension MutationCheck {
         }
         let additions = results.diff.files.reduce(into: [String: LineRangeSet]()) { lines, file in
             guard let path = file.header.newPath?.string else { return }
-            file.lines.filter { $0.info.kind == .addition }.compactMap(\.info.newNumber).forEach {
-                lines[path, default: LineRangeSet()].insert($0)
+            // Update the same accumulator for every addition in the file.
+            for number in file.lines.lazy.filter({ $0.info.kind == .addition }).compactMap(\.info.newNumber) {
+                lines[path, default: LineRangeSet()].insert(number)
             }
         }
         return [

@@ -23,7 +23,10 @@ extension DiffFile {
         /// Creates a collection holding copies of `lines`, packed.
         public init(_ lines: some Sequence<DiffLine>) {
             var storage = Storage()
-            lines.forEach { storage.append($0) }
+            // Append directly to the shared arena without copying its buffers.
+            for line in lines {
+                storage.append(line)
+            }
             self.init(of: storage, range: storage.lines.indices)
         }
 

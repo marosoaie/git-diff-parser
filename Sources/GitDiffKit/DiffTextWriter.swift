@@ -21,11 +21,14 @@ struct DiffTextWriter {
     /// Writes `diff`, handing every full chunk to `write`; what is left is
     /// in `text`.
     mutating func append(_ diff: Diff, flushingTo write: (ArraySlice<UInt8>) throws -> Void) rethrows {
-        try diff.preamble.forEach { line in
+        // Each write can flush the shared buffer and must precede the next.
+        for line in diff.preamble {
             try flushIfFull(write)
             append(line)
         }
-        try diff.files.forEach { try append($0, flushingTo: write) }
+        for file in diff.files {
+            try append(file, flushingTo: write)
+        }
         if diff.hasNoNewlineAtEnd, text.last == Self.newline {
             text.removeLast()
         }
@@ -36,22 +39,22 @@ struct DiffTextWriter {
     private mutating func append(_ file: DiffFile, flushingTo write: (ArraySlice<UInt8>) throws -> Void) rethrows {
         try flushIfFull(write)
         text.append(contentsOf: file.rawHeader)
-        try file.binaryPatchLines.forEach { line in
+        for line in file.binaryPatchLines {
             try flushIfFull(write)
             append(line)
         }
-        try file.leadingLines.forEach { line in
+        for line in file.leadingLines {
             try flushIfFull(write)
             append(line)
         }
-        try file.hunks.forEach { hunk in
+        for hunk in file.hunks {
             try flushIfFull(write)
             append(hunk.header, heading: hunk.heading)
-            try hunk.lines.forEach { line in
+            for line in hunk.lines {
                 try flushIfFull(write)
                 append(line)
             }
-            try hunk.trailingLines.forEach { line in
+            for line in hunk.trailingLines {
                 try flushIfFull(write)
                 append(line)
             }

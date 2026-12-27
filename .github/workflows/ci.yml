@@ -48,15 +48,14 @@ jobs:
       - name: Run tests
         run: swift test --skip-build
 
-      # Annotates every violation, in or out of the pull request's changes.
-      # The log is the same violations in the format Steward reads, from
-      # SwiftLint's cache; the annotating run decides the step's outcome.
-      - name: SwiftLint
-        if: ${{ !cancelled() }}
+      - name: Install pinned Swift style tools
+        run: scripts/install-style-tools
+
+      - name: Check formatting and lint
         run: |
-          which swiftlint || brew install swiftlint
-          swiftlint lint --quiet > swiftlint.log || true
-          swiftlint lint --quiet --reporter github-actions-logging
+          set -o pipefail
+          scripts/style | tee swiftlint.log
+          scripts/test-style
 
       # Fails on any DocC warning, such as a broken symbol link. Derived
       # data goes outside .build, which the cache above saves.

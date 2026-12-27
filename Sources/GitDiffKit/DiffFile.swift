@@ -24,15 +24,18 @@ public struct DiffFile: Sendable, Equatable, CustomReflectable {
         hunks: Hunks = []
     ) {
         self.init(header: header, rawHeader: rawHeader.span)
-        binaryPatchLines.forEach { line in
+        // Pack each section into the same storage in wire order.
+        for line in binaryPatchLines {
             let content = line.content
             storage.appendBinaryPatchLine(content.span, endsWithCarriageReturn: line.endsWithCarriageReturn)
         }
-        leadingLines.forEach { line in
+        for line in leadingLines {
             let content = line.content
             storage.appendUnrecognizedLine(content.span, endsWithCarriageReturn: line.endsWithCarriageReturn)
         }
-        hunks.forEach { storage.append($0) }
+        for hunk in hunks {
+            storage.append(hunk)
+        }
     }
 
     init(header: FileHeader, rawHeader: Span<UInt8>) {

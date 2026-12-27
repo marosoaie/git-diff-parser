@@ -14,39 +14,6 @@ protocol ByteLineConsumer {
     mutating func processLine(_ line: RawLine)
 }
 
-/// One input line as the splitter hands it on.
-struct RawLine: Sendable {
-    /// The line without its terminator or trailing `\r`, cut to the cap.
-    var bytes: ArraySlice<UInt8>
-    var endsWithCarriageReturn: Bool
-    /// Whether the line, without its `\r`, was longer than the cap.
-    var isTruncated: Bool
-    /// False only for a final line that has no `\n`.
-    var isTerminated: Bool
-}
-
-/// The start of a line that a chunk boundary split, capped at the line
-/// length limit, with what the cap hid: the real last byte and whether
-/// bytes were dropped. Both flags therefore come out the same for any
-/// chunking.
-struct LineCarry: Sendable {
-    /// Lines are processed truncated to this many bytes, so one unterminated
-    /// or absurd line cannot grow the carry buffer without bound. The cap is
-    /// applied to whole and split lines alike.
-    let maximumLength: Int
-    var bytes: [UInt8] = []
-    /// Separate from `bytes.isEmpty`, which a zero cap keeps empty.
-    var isPending = false
-    var lastByte: UInt8 = 0
-    /// Bytes dropped past the cap, saturating at 2: enough to tell a line
-    /// whose only excess is its `\r` from a truncated one.
-    var droppedBytes = 0
-
-    init(maximumLength: Int) {
-        self.maximumLength = max(0, maximumLength)
-    }
-}
-
 extension ByteLineConsumer {
     mutating func consumeChunk(_ chunk: ArraySlice<UInt8>) {
         let newline = UInt8(ascii: "\n")

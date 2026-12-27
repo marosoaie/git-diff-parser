@@ -114,7 +114,7 @@ extension CodeSample {
         // The open block and its fence's indentation: a cursor over the
         // lines, which a fold would only obscure.
         var open: (sample: CodeSample, indentation: Int)?
-        lines.forEach { number, text in
+        for (number, text) in lines {
             let trimmed = text.drop { $0 == " " }
             if var block = open {
                 if trimmed == "```" {
