@@ -128,7 +128,7 @@ struct FileHeaderParser: Sendable {
         } else {
             .modified
         }
-        let sides = Self.sidePaths(old: oldSide, new: newSide)
+        let sides = sidePaths
         let oldPath = (isRename ? renameFrom : nil) ?? (isCopy ? copyFrom : nil) ?? sides.old ?? gitLinePath
         let newPath = (isRename ? renameTo : nil) ?? (isCopy ? copyTo : nil) ?? sides.new ?? gitLinePath
         return FileHeader(
@@ -225,12 +225,15 @@ struct FileHeaderParser: Sendable {
         return (stripped(old, pairedWith: new), stripped(new, pairedWith: old))
     }
 
-    private static func sidePaths(old: Side?, new: Side?) -> (old: DiffPath?, new: DiffPath?) {
+    private var sidePaths: (old: DiffPath?, new: DiffPath?) {
+        // A surviving name equal to the resolved git path already includes its literal leading directory.
+        if let gitLinePath, oldSide == .devNull, newSide == .path(gitLinePath.bytes) { return (nil, gitLinePath) }
+        if let gitLinePath, newSide == .devNull, oldSide == .path(gitLinePath.bytes) { return (gitLinePath, nil) }
         func bytes(_ side: Side?) -> [UInt8]? {
             guard case .path(let bytes) = side else { return nil }
             return bytes
         }
-        let pair = strippingPrefixes(bytes(old), bytes(new))
+        let pair = Self.strippingPrefixes(bytes(oldSide), bytes(newSide))
         func path(_ bytes: [UInt8]?) -> DiffPath? {
             guard let bytes, !bytes.isEmpty else { return nil }
             return DiffPath(bytes)
@@ -332,7 +335,7 @@ extension FileHeaderParser {
         return FileHeader(
             format: .combined(parents: parents),
             change: change,
-            newPath: isDeletion ? nil : Self.sidePaths(old: oldSide, new: newSide).new ?? gitLinePath,
+            newPath: isDeletion ? nil : sidePaths.new ?? gitLinePath,
             newMode: isDeletion ? nil : newMode,
             newObjectID: newObjectID,
             isBinary: isBinary,

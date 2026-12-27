@@ -110,6 +110,9 @@ default, so it takes only the events it needs.
   SHA-256.
 - Paths with any bytes: git's quoting is undone, and the summary and the
   full model keep each path as the exact bytes git wrote.
+  With `--no-prefix`, GitDiffKit keeps directories such as `a/` and `b/`
+  on additions and deletions when the surviving path matches the name
+  resolved from the `diff --git` line or the result name of a combined diff.
 - `git show`, `git log -p`, and `git format-patch` streams, whose commit
   messages and mail headers the full model keeps in place.
 - Plain `diff -u` and `diff -ruN`, including GNU diff's epoch timestamps,
