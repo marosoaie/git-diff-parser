@@ -225,7 +225,6 @@ struct GitApplyOracleTests {
             }
         }
     }
-
 }
 
 extension GitApplyOracleTests {

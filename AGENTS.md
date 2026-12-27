@@ -37,7 +37,7 @@ swift test                        # full suite (~10 s warm)
 GIT_DIFF_PARSER_SKIP_NETWORK_TESTS=1 swift test   # offline subset
 xcodebuild test -scheme git-diff-parser -destination platform=macOS
 swift build -c release            # for benchmarks — never benchmark debug builds
-scripts/style                     # must print nothing
+scripts/style                     # formatting and strict lint must pass
 swift test --package-path Dangerfile   # the PR checks' rules
 ```
 

@@ -1,8 +1,4 @@
 import Foundation
-@testable import GitDiffKit
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
 
 /// Large diffs from notorious open-source projects, used to validate the
 /// parser against real-world input at scale.

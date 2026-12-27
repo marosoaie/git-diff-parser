@@ -54,9 +54,9 @@ enum FuzzTarget {
         precondition(reparsed.hasNoNewlineAtEnd == kept.hasNoNewlineAtEnd)
     }
 
+    // All three collectors need one parser to carry state across chunks.
     private static func changedLineNumbers(of bytes: [UInt8], chunkSize: Int = .max) -> ChangedLineNumbers {
         var parser = DiffEventParser(consumer: ChangedLineNumbers.Collector())
-        // Each chunk advances the same streaming parser.
         for chunk in chunks(of: bytes, size: chunkSize) {
             parser.consume(chunk)
         }

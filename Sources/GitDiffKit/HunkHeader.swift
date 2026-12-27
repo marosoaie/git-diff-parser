@@ -93,10 +93,8 @@ public struct HunkHeader: Sendable, Equatable {
     private static let closing = Array(" @@".utf8)
 }
 
-// Reads a hunk header's fields left to right.
-// The cursor is private to the header parser.
-// swiftlint:disable:next one_declaration_per_file
-private struct HunkHeaderCursor {
+/// Reads a hunk header's fields left to right, private to this parser.
+private struct HunkHeaderCursor { // swiftlint:disable:this one_declaration_per_file
     let line: ArraySlice<UInt8>
     var index: ArraySlice<UInt8>.Index
 
