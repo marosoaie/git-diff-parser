@@ -5,6 +5,13 @@ Every notable change to GitDiffKit. The format follows
 follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
 1.0, a minor version may break the API.
 
+## Unreleased
+
+### Changed
+
+- Standardized Swift formatting and organized parser types into separate
+  files. The public API and diff format are unchanged.
+
 ## 0.4.0 — 2026-11-20
 
 A rename: in a name, "lines" now means lines of text, and the API that

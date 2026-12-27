@@ -18,7 +18,7 @@ enum FastImport {
     static func git(_ arguments: [String], in repository: URL, environment: [String: String] = [:]) throws -> Data {
         try Subprocess.output(
             of: ["git", "-C", repository.path] + arguments,
-            environment: isolatedEnvironment.merging(environment) { $1 }
+            environment: isolatedEnvironment.merging(environment) { $1 },
         )
     }
 
@@ -32,14 +32,14 @@ enum FastImport {
         // gitlinks name 40-digit commits.
         _ = try Subprocess.output(
             of: ["git", "init", "--quiet", "--bare", "--object-format=sha1", url.path],
-            environment: isolatedEnvironment
+            environment: isolatedEnvironment,
         )
         let stream = url.appendingPathComponent("fast-import.stream")
         try Data(self.stream(commits)).write(to: stream)
         _ = try Subprocess.output(
             of: ["git", "-C", url.path, "fast-import", "--quiet"],
             environment: isolatedEnvironment,
-            input: stream
+            input: stream,
         )
     }
 

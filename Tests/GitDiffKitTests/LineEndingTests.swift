@@ -13,8 +13,16 @@ struct LineEndingTests {
     /// Every line ends in `\r\n`, as in a diff stored with CRLF line
     /// endings, the no-newline markers and hunk headers included.
     static let crlfWithMarkers = [
-        "diff --git a/w.txt b/w.txt", "--- a/w.txt", "+++ b/w.txt", "@@ -1,2 +1,2 @@ section", " one", "-two",
-        "\\ No newline at end of file", "+TWO", "\\ No newline at end of file", "",
+        "diff --git a/w.txt b/w.txt",
+        "--- a/w.txt",
+        "+++ b/w.txt",
+        "@@ -1,2 +1,2 @@ section",
+        " one",
+        "-two",
+        "\\ No newline at end of file",
+        "+TWO",
+        "\\ No newline at end of file",
+        "",
     ].joined(separator: "\r\n")
 
     @Test("a diff stored with CRLF line endings flags the \\r of hunk headers and no-newline markers too")
@@ -79,7 +87,7 @@ struct LineEndingTests {
 
     @Test(
         "an input whose last line has no newline ends with noNewlineAtEndOfInput, the same for any chunking",
-        arguments: LastLine.allCases
+        arguments: LastLine.allCases,
     )
     func noNewlineAtEndOfInput(lastLine: LastLine) {
         let bytes = Self.bytes(lastLine.text)

@@ -36,7 +36,7 @@ public struct LineInfo: Sendable, Equatable {
         newNumber: Int?,
         endsWithCarriageReturn: Bool = false,
         isTruncated: Bool = false,
-        hasNoMarker: Bool = false
+        hasNoMarker: Bool = false,
     ) {
         self.kind = kind
         self.oldNumber = oldNumber

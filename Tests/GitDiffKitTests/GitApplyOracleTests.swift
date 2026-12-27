@@ -59,12 +59,22 @@ struct GitApplyOracleTests {
             #expect(headers.count > 20)
             headers.forEach { header in
                 Self.expect(
-                    header, side: "old", path: header.oldPath, mode: header.oldMode, id: header.oldObjectID,
-                    in: base, isMissing: header.change == .added
+                    header,
+                    side: "old",
+                    path: header.oldPath,
+                    mode: header.oldMode,
+                    id: header.oldObjectID,
+                    in: base,
+                    isMissing: header.change == .added,
                 )
                 Self.expect(
-                    header, side: "new", path: header.newPath, mode: header.newMode, id: header.newObjectID,
-                    in: head, isMissing: header.change == .deleted
+                    header,
+                    side: "new",
+                    path: header.newPath,
+                    mode: header.newMode,
+                    id: header.newObjectID,
+                    in: head,
+                    isMissing: header.change == .deleted,
                 )
             }
         }
@@ -151,7 +161,7 @@ struct GitApplyOracleTests {
 
     @Test(
         "git apply --check takes the rendering, and applying it to the old tree gives the new tree",
-        arguments: variants
+        arguments: variants,
     )
     func renderingApplies(variant: Variant) throws {
         try Self.withDiff(variant.withBinaryPatches) { diff, repository in
@@ -173,7 +183,7 @@ struct GitApplyOracleTests {
             // The root commit creates every file of the base tree.
             ["log", "-p", "--binary", "main"],
             ["format-patch", "--stdout", "--binary", "--root", "main"],
-        ]
+        ],
     )
     func logRoundTrip(arguments: [String]) throws {
         try Self.withOutput(of: arguments) { output, _ in
@@ -215,7 +225,9 @@ struct GitApplyOracleTests {
             }
         }
     }
+}
 
+extension GitApplyOracleTests {
     /// Builds the fixture repository, renders `variant` to a diff file, and
     /// hands both to `body`, removing them afterwards.
     static func withDiff<Result>(_ variant: Variant, _ body: (URL, URL) throws -> Result) throws -> Result {
@@ -226,7 +238,8 @@ struct GitApplyOracleTests {
     /// `arguments` to a file, and hands both to `body`, removing them
     /// afterwards.
     static func withOutput<Result>(
-        of arguments: [String], _ body: (URL, URL) throws -> Result
+        of arguments: [String],
+        _ body: (URL, URL) throws -> Result,
     ) throws -> Result {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("git-diff-parser-oracle-\(UUID().uuidString)", isDirectory: true)
@@ -270,7 +283,7 @@ struct GitApplyOracleTests {
         mode: FileMode?,
         id: ObjectID?,
         in tree: [[UInt8]: TreeEntry],
-        isMissing: Bool
+        isMissing: Bool,
     ) {
         let context = "\(side) side of \(header)"
         guard !isMissing else {

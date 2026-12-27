@@ -31,7 +31,7 @@ public struct HunkHeader: Sendable, Equatable {
         newCount: Int,
         oldCountIsImplicit: Bool = false,
         newCountIsImplicit: Bool = false,
-        endsWithCarriageReturn: Bool = false
+        endsWithCarriageReturn: Bool = false,
     ) {
         self.oldStart = oldStart
         self.oldCount = oldCount
@@ -50,11 +50,12 @@ public struct HunkHeader: Sendable, Equatable {
     /// returning the header and the heading's bytes.
     static func parse(_ line: ArraySlice<UInt8>) -> (header: HunkHeader, heading: ArraySlice<UInt8>)? {
         var cursor = HunkHeaderCursor(line: line)
-        guard cursor.expect(Self.opening),
-              let old = cursor.range(),
-              cursor.expect(Self.newSide),
-              let new = cursor.range(),
-              cursor.expect(Self.closing)
+        guard
+            cursor.expect(Self.opening),
+            let old = cursor.range(),
+            cursor.expect(Self.newSide),
+            let new = cursor.range(),
+            cursor.expect(Self.closing)
         else { return nil }
         let header = HunkHeader(
             oldStart: old.start,
@@ -62,7 +63,7 @@ public struct HunkHeader: Sendable, Equatable {
             newStart: new.start,
             newCount: new.count,
             oldCountIsImplicit: old.countIsImplicit,
-            newCountIsImplicit: new.countIsImplicit
+            newCountIsImplicit: new.countIsImplicit,
         )
         return (header, cursor.rest)
     }
@@ -77,10 +78,11 @@ public struct HunkHeader: Sendable, Equatable {
         let parentCounts = (0..<parents).compactMap { _ in
             cursor.expect(Self.combinedOldSide) ? cursor.range()?.count : nil
         }
-        guard parentCounts.count == parents,
-              cursor.expect(Self.newSide),
-              let new = cursor.range(),
-              cursor.expect([UInt8(ascii: " ")] + marker)
+        guard
+            parentCounts.count == parents,
+            cursor.expect(Self.newSide),
+            let new = cursor.range(),
+            cursor.expect([UInt8(ascii: " ")] + marker)
         else { return nil }
         return (parentCounts, new.count)
     }
@@ -91,8 +93,8 @@ public struct HunkHeader: Sendable, Equatable {
     private static let closing = Array(" @@".utf8)
 }
 
-/// Reads a hunk header's fields left to right.
-private struct HunkHeaderCursor {
+/// Reads a hunk header's fields left to right, private to this parser.
+private struct HunkHeaderCursor { // swiftlint:disable:this one_declaration_per_file
     let line: ArraySlice<UInt8>
     var index: ArraySlice<UInt8>.Index
 

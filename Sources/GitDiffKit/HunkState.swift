@@ -1,0 +1,28 @@
+/// The hunk being read, and what's left of its declared ranges.
+struct HunkState: Sendable {
+    var remainingOld = 0
+    var remainingNew = 0
+    var oldLine = 0
+    var newLine = 0
+    /// Whether line events go out; false for a hunk with no file to
+    /// deliver them to, and for a combined file's hunks.
+    var emitsEvents = false
+    /// Whether damage inside the hunk is reported; false when the hunk's
+    /// own report (no file) or the file's (abandoned) already covers it.
+    var reportsDamage = false
+    var isCombined = false
+    /// A combined hunk's remaining lines per parent; `remainingOld` holds
+    /// their sum, so `isOpen` covers both kinds.
+    var parentRemaining: [Int] = []
+    /// The input line number of the last content line, so a
+    /// `\ No newline at end of file` can check that it follows one.
+    var lastContentLine = -1
+
+    var isOpen: Bool { remainingOld > 0 || remainingNew > 0 }
+
+    mutating func close() {
+        remainingOld = 0
+        remainingNew = 0
+        parentRemaining.removeAll(keepingCapacity: true)
+    }
+}

@@ -68,13 +68,31 @@ struct DiffSummaryTests {
         let summary = DiffSummary(diff: Self.statuses)
         #expect(summary.damage.isEmpty)
         #expect(summary.files.map(\.header.change) == [
-            .modified, .added, .deleted, .renamed(similarity: 90), .copied(similarity: 100), .modified, .modified,
+            .modified,
+            .added,
+            .deleted,
+            .renamed(similarity: 90),
+            .copied(similarity: 100),
+            .modified,
+            .modified,
         ])
         #expect(summary.files.map { ($0.header.newPath ?? $0.header.oldPath)?.string } == [
-            "keep.txt", "added.txt", "gone.txt", "new name.txt", "copy.txt", "run.sh", "image.png",
+            "keep.txt",
+            "added.txt",
+            "gone.txt",
+            "new name.txt",
+            "copy.txt",
+            "run.sh",
+            "image.png",
         ])
         #expect(summary.files.map { [$0.addedLineCount, $0.deletedLineCount] } == [
-            [3, 2], [2, 0], [0, 1], [1, 1], [0, 0], [0, 0], [0, 0],
+            [3, 2],
+            [2, 0],
+            [0, 1],
+            [1, 1],
+            [0, 0],
+            [0, 0],
+            [0, 0],
         ])
         #expect(summary.files.map(\.header.modeChanged) == [false, false, false, false, false, true, false])
         #expect(summary.files.map(\.header.isBinary) == [false, false, false, false, false, false, true])

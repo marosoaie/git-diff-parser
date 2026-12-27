@@ -14,7 +14,7 @@ extension MutationCheck {
         clean: LineEvents,
         in window: DiffWindow,
         footprint: DiffWindow.Footprint,
-        addedLines: Int
+        addedLines: Int,
     ) -> String? {
         let before = clean.eventsBeforeLine[window.lineIndex(startingAt: footprint.lines.lowerBound)]
         // The intact `diff ` line's own events close whatever the damage
@@ -42,21 +42,28 @@ extension MutationCheck {
     /// too. Below 5 bytes, a `diff ` line is cut short of its prefix and
     /// resets nothing, so the rule doesn't apply.
     func cappedEventLocality(
-        _ events: [EventRecorder.Event], options: ParsingOptions, footprint: DiffWindow.Footprint, addedLines: Int
+        _ events: [EventRecorder.Event],
+        options: ParsingOptions,
+        footprint: DiffWindow.Footprint,
+        addedLines: Int,
     ) -> String? {
         guard options.maximumLineLength >= DiffWindow.diffPrefix.count else { return nil }
         return Self.eventLocality(
-            events, clean: Self.eventsByLine(of: window, options: options),
-            in: window, footprint: footprint, addedLines: addedLines
+            events,
+            clean: Self.eventsByLine(of: window, options: options),
+            in: window,
+            footprint: footprint,
+            addedLines: addedLines,
         ).map { "with a \(options.maximumLineLength)-byte line cap, \($0)" }
     }
 
     func summaryLocality(_ mutated: ParseResults, footprint: DiffWindow.Footprint) -> String? {
         let (before, after) = untouchedCounts(footprint)
         let files = mutated.summary.files
-        guard files.count >= before + after,
-              files.prefix(before).elementsEqual(clean.summary.files.prefix(before)),
-              files.suffix(after).elementsEqual(clean.summary.files.suffix(after))
+        guard
+            files.count >= before + after,
+            files.prefix(before).elementsEqual(clean.summary.files.prefix(before)),
+            files.suffix(after).elementsEqual(clean.summary.files.suffix(after))
         else {
             return "DiffSummary's \(files.count) files don't keep the \(before) before and \(after) after the footprint"
         }
@@ -85,9 +92,10 @@ extension MutationCheck {
         if footprint.files.lowerBound > 0, mutated.diff.preamble != clean.diff.preamble {
             return "Diff's preamble changed, though the footprint starts at file \(footprint.files.lowerBound)"
         }
-        guard files.count >= before + after,
-              files.prefix(before).elementsEqual(clean.diff.files.prefix(before)),
-              files.suffix(after).elementsEqual(clean.diff.files.suffix(after))
+        guard
+            files.count >= before + after,
+            files.prefix(before).elementsEqual(clean.diff.files.prefix(before)),
+            files.suffix(after).elementsEqual(clean.diff.files.suffix(after))
         else {
             return "Diff's \(files.count) files don't keep the \(before) before and \(after) after the footprint"
         }
@@ -97,7 +105,10 @@ extension MutationCheck {
     /// Damage is reported between the first changed line and the next
     /// intact `diff ` line, or one past the end.
     func damageLocality(
-        _ mutated: ParseResults, footprint: DiffWindow.Footprint, addedLines: Int, bytes: [UInt8]
+        _ mutated: ParseResults,
+        footprint: DiffWindow.Footprint,
+        addedLines: Int,
+        bytes: [UInt8],
     ) -> String? {
         let newline = DiffWindow.newline
         let firstLine = window.lineIndex(startingAt: footprint.lines.lowerBound) + 1

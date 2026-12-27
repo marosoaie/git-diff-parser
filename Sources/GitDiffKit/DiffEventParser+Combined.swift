@@ -45,7 +45,10 @@ extension DiffEventParser {
         guard isRemoved || hunk.remainingNew > 0, parents.allSatisfy({ hunk.parentRemaining[$0] > 0 }) else {
             return endHunkEarly(line)
         }
-        parents.forEach { hunk.parentRemaining[$0] -= 1 }
+        // Each parent has its own cursor in the current hunk.
+        for parent in parents {
+            hunk.parentRemaining[parent] -= 1
+        }
         hunk.remainingOld -= parents.count
         if !isRemoved {
             hunk.remainingNew -= 1

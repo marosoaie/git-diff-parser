@@ -22,7 +22,7 @@ public struct DiffLine: Sendable, Equatable {
         info: LineInfo,
         content: ArraySlice<UInt8>,
         hasNoNewlineAtEnd: Bool = false,
-        noNewlineMarkerEndsWithCarriageReturn: Bool = false
+        noNewlineMarkerEndsWithCarriageReturn: Bool = false,
     ) {
         self.info = info
         self.content = content

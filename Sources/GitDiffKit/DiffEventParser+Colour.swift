@@ -37,7 +37,8 @@ extension DiffEventParser {
         guard let firstEscape = bytes.firstIndex(of: DiffSyntax.escape) else { return bytes }
         var plain = Array(bytes[..<firstEscape])
         plain.reserveCapacity(bytes.count)
-        bytes[firstEscape...].forEach { byte in
+        // Removing an escape can expose another in the accumulated bytes.
+        for byte in bytes[firstEscape...] {
             plain.append(byte)
             if byte == UInt8(ascii: "m"), let start = colourCodeStart(endingAt: plain) {
                 plain.removeSubrange(start...)
@@ -51,10 +52,11 @@ extension DiffEventParser {
     /// parameter, and an `m` that stays is one, so no byte is scanned twice.
     private static func colourCodeStart(endingAt bytes: [UInt8]) -> Int? {
         let parameters = UInt8(ascii: "0")...UInt8(ascii: ";")
-        guard let bracket = bytes.dropLast().lastIndex(where: { !parameters.contains($0) }),
-              bracket > 0,
-              bytes[bracket] == UInt8(ascii: "["),
-              bytes[bracket - 1] == DiffSyntax.escape
+        guard
+            let bracket = bytes.dropLast().lastIndex(where: { !parameters.contains($0) }),
+            bracket > 0,
+            bytes[bracket] == UInt8(ascii: "["),
+            bytes[bracket - 1] == DiffSyntax.escape
         else { return nil }
         return bracket - 1
     }

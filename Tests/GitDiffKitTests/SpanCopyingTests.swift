@@ -1,5 +1,5 @@
-import Testing
 import GitDiffKit
+import Testing
 
 @Suite("Span copy-out conveniences")
 struct SpanCopyingTests {

@@ -27,7 +27,7 @@ struct LineSplittingTests {
                 bytes: Array(line.bytes),
                 endsWithCarriageReturn: line.endsWithCarriageReturn,
                 isTruncated: line.isTruncated,
-                isTerminated: line.isTerminated
+                isTerminated: line.isTerminated,
             ))
         }
     }
@@ -35,7 +35,8 @@ struct LineSplittingTests {
     static func lines(of text: String, cap: Int, chunkSize: Int) -> [Line] {
         let bytes = Array(text.utf8)
         var recorder = Recorder(carry: LineCarry(maximumLength: cap))
-        stride(from: 0, to: bytes.count, by: chunkSize).forEach { start in
+        // The recorder carries partial lines between chunks.
+        for start in stride(from: 0, to: bytes.count, by: chunkSize) {
             recorder.consumeChunk(bytes[start..<min(start + chunkSize, bytes.count)])
         }
         recorder.flushPartialLine()

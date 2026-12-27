@@ -11,7 +11,7 @@ enum Subprocess {
         of arguments: [String],
         in directory: URL? = nil,
         environment: [String: String] = [:],
-        input: URL? = nil
+        input: URL? = nil,
     ) throws -> Data {
         #if canImport(Darwin)
         // Swift concurrency's threads drain no autorelease pool between
@@ -24,7 +24,10 @@ enum Subprocess {
     }
 
     private static func run(
-        _ arguments: [String], in directory: URL?, environment: [String: String], input: URL?
+        _ arguments: [String],
+        in directory: URL?,
+        environment: [String: String],
+        input: URL?,
     ) throws -> Data {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")

@@ -56,7 +56,7 @@ public struct FileHeader: Sendable, Equatable {
         oldObjectID: ObjectID? = nil,
         newObjectID: ObjectID? = nil,
         dissimilarity: Int? = nil,
-        isBinary: Bool = false
+        isBinary: Bool = false,
     ) {
         self.format = format
         self.change = change

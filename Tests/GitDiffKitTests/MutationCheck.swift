@@ -31,9 +31,10 @@ struct MutationCheck {
     /// and render back to its own bytes.
     static func make(_ window: DiffWindow) -> Result<Self, SetupError> {
         let check = Self(window: window, clean: ParseResults(of: window.bytes), cleanEvents: eventsByLine(of: window))
-        guard check.clean.events == check.cleanEvents.events,
-              check.clean.summary.damage.isEmpty,
-              check.clean.summary.files.count == window.fileCount
+        guard
+            check.clean.events == check.cleanEvents.events,
+            check.clean.summary.damage.isEmpty,
+            check.clean.summary.files.count == window.fileCount
         else {
             return .failure(SetupError(description: """
                 the clean window parses with \(check.clean.summary.damage.count) damage reports and \
@@ -78,7 +79,11 @@ struct MutationCheck {
             + Self.consistency(of: mutated, bytes: bytes)
             + [
                 Self.eventLocality(
-                    mutated.events, clean: cleanEvents, in: window, footprint: footprint, addedLines: addedLines
+                    mutated.events,
+                    clean: cleanEvents,
+                    in: window,
+                    footprint: footprint,
+                    addedLines: addedLines,
                 ),
                 cappedEventLocality(capped, options: options, footprint: footprint, addedLines: addedLines),
                 summaryLocality(mutated, footprint: footprint),
@@ -90,7 +95,8 @@ struct MutationCheck {
 
     /// Where two event streams first part ways, briefly; nil when equal.
     static func firstDifference(
-        _ ours: some Collection<EventRecorder.Event>, _ expected: some Collection<EventRecorder.Event>
+        _ ours: some Collection<EventRecorder.Event>,
+        _ expected: some Collection<EventRecorder.Event>,
     ) -> String? {
         let ours = Array(ours)
         let expected = Array(expected)

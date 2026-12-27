@@ -19,11 +19,10 @@ struct Checks: Dangerfile {
 
     /// The build's and SwiftLint's diagnostics on the lines the pull request
     /// changes, from the logs the job writes before it runs Steward. Warnings
-    /// fail too: the build has none, and SwiftLint prints nothing
-    /// (AGENTS.md).
+    /// fail too: the build has none, and scripts/style requires a clean lint run.
     static let diagnostics = Rule.diagnosticsOnChangedLines(
         in: [.xcodebuild("build.log"), .swiftLint("swiftlint.log")],
-        failingOn: .warning
+        failingOn: .warning,
     )
 
     /// GitDiffKit takes no dependencies (AGENTS.md), so each line a pull
@@ -33,8 +32,10 @@ struct Checks: Dangerfile {
     static let noDependencies = Rule("No dependencies") { context in
         guard let manifest = context.git.file(at: "Package.swift") else { return [] }
         return manifest.lines.compactMap { line -> Finding? in
-            guard line.info.kind == .addition, let number = line.info.newNumber,
-                  String(decoding: line.content, as: UTF8.self).contains(".package(")
+            guard
+                line.info.kind == .addition,
+                let number = line.info.newNumber,
+                String(decoding: line.content, as: UTF8.self).contains(".package(")
             else { return nil }
             return .failure("""
                 GitDiffKit takes no dependencies: adding one needs the maintainer's agreement (AGENTS.md).
@@ -86,7 +87,9 @@ struct Checks: Dangerfile {
     /// making a type, a protocol or an extension public reports what that
     /// exposes, at any depth.
     static let documentedPublicAPI = Rule.swiftSource(
-        "Documented public API", in: "Sources/**/*.swift", reporting: .changedFiles
+        "Documented public API",
+        in: "Sources/**/*.swift",
+        reporting: .changedFiles,
     ) { file in
         let isUndocumented = { (documentation: String?, access: AccessLevel.Level) in
             documentation == nil && access >= .public

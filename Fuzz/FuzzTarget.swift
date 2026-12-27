@@ -54,21 +54,28 @@ enum FuzzTarget {
         precondition(reparsed.hasNoNewlineAtEnd == kept.hasNoNewlineAtEnd)
     }
 
+    // All three collectors need one parser to carry state across chunks.
     private static func changedLineNumbers(of bytes: [UInt8], chunkSize: Int = .max) -> ChangedLineNumbers {
         var parser = DiffEventParser(consumer: ChangedLineNumbers.Collector())
-        chunks(of: bytes, size: chunkSize).forEach { parser.consume($0) }
+        for chunk in chunks(of: bytes, size: chunkSize) {
+            parser.consume(chunk)
+        }
         return parser.finalize().changedLineNumbers
     }
 
     private static func summary(of bytes: [UInt8], chunkSize: Int = .max) -> DiffSummary {
         var parser = DiffEventParser(consumer: DiffSummary.Collector())
-        chunks(of: bytes, size: chunkSize).forEach { parser.consume($0) }
+        for chunk in chunks(of: bytes, size: chunkSize) {
+            parser.consume(chunk)
+        }
         return parser.finalize().summary
     }
 
     private static func model(of bytes: [UInt8], chunkSize: Int = .max) -> Diff {
         var parser = DiffEventParser<Diff.Collector>()
-        chunks(of: bytes, size: chunkSize).forEach { parser.consume($0) }
+        for chunk in chunks(of: bytes, size: chunkSize) {
+            parser.consume(chunk)
+        }
         return parser.finalize().diff
     }
 

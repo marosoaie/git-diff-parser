@@ -59,7 +59,8 @@ struct ColouredDiffTests {
 
     @Test(
         "a coloured diff parses as the plain one, from its `diff ` line or its `---` line, for any chunking",
-        arguments: [1, 7, Int.max], [0, 2]
+        arguments: [1, 7, Int.max],
+        [0, 2],
     )
     func colouredParsesAsPlain(chunkSize: Int, droppedLines: Int) {
         func bytes(_ diff: String) -> [UInt8] {
@@ -71,7 +72,7 @@ struct ColouredDiffTests {
 
     @Test(
         "a plain file keeps the colour codes its content holds, even after a coloured file",
-        arguments: plainWithCodes
+        arguments: plainWithCodes,
     )
     func plainKeepsCodes(plainWithCodes: String) {
         let alone = Array(plainWithCodes.utf8)
@@ -82,7 +83,7 @@ struct ColouredDiffTests {
 
     @Test(
         "removing codes leaves none behind, and no empty last line, so the model renders back to itself",
-        arguments: ["\u{1B}\u{1B}[m[mdiff --git a/x b/x\n", "x\n\u{1B}[1m", "x\n\u{1B}[m\r"]
+        arguments: ["\u{1B}\u{1B}[m[mdiff --git a/x b/x\n", "x\n\u{1B}[1m", "x\n\u{1B}[m\r"],
     )
     func renderingRoundTrip(input: String) {
         let diff = Diff.of(Array(input.utf8))
@@ -106,7 +107,7 @@ struct ColouredDiffTests {
             ("\u{1B}]8;;url\u{1B}\\x", "\u{1B}]8;;url\u{1B}\\x"),
             ("x\u{1B}[1", "x\u{1B}[1"),
             ("\u{1B}\u{1B}[mx", "\u{1B}x"),
-        ]
+        ],
     )
     func onlySGR(input: String, expected: String) {
         let plain = DiffEventParser<Diff.Collector>.removingColourCodes(from: Array(input.utf8)[...])

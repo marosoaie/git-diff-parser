@@ -32,7 +32,9 @@ extension DocumentationSampleTests {
     @Test("Streaming: reading a file through a FileHandle")
     func readAFile() throws {
         let url = try #require(Bundle.module.url(
-            forResource: "swift-pr-70000", withExtension: "diff", subdirectory: "Fixtures"
+            forResource: "swift-pr-70000",
+            withExtension: "diff",
+            subdirectory: "Fixtures",
         ))
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }

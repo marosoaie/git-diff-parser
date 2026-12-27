@@ -34,7 +34,7 @@ extension DiffFile {
                 header: header,
                 heading: start..<textBytes.count,
                 firstLine: lines.count,
-                firstTrailingLine: unrecognizedLines.count
+                firstTrailingLine: unrecognizedLines.count,
             ))
         }
 
@@ -67,8 +67,11 @@ extension DiffFile {
         mutating func append(_ hunk: DiffHunk) {
             let heading = hunk.heading
             appendHunk(hunk.header, heading: heading.span)
-            hunk.lines.forEach { append($0) }
-            hunk.trailingLines.forEach { line in
+            // The last hunk owns both runs of lines in this arena.
+            for line in hunk.lines {
+                append(line)
+            }
+            for line in hunk.trailingLines {
                 let content = line.content
                 appendUnrecognizedLine(content.span, endsWithCarriageReturn: line.endsWithCarriageReturn)
             }
@@ -98,7 +101,8 @@ extension DiffFile {
         /// requires and 6.4 warns about, and this is within 15 ms of it on
         /// the kernel diff's 72 MB.
         static func copy(_ span: Span<UInt8>, into bytes: inout [UInt8]) {
-            span.indices.forEach { bytes.append(span[$0]) }
+            // Copy straight from the nonescaping span.
+            for index in span.indices { bytes.append(span[index]) }
         }
     }
 }

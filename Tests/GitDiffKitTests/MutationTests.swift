@@ -20,7 +20,7 @@ import Testing
 @Suite(
     "Mutated diffs",
     // CI's seeds take seconds; a long run of chosen seeds takes as long as it needs.
-    .timeLimit(.minutes(ProcessInfo.processInfo.environment["GIT_DIFF_PARSER_MUTATION_SEEDS"] == nil ? 10 : 24 * 60))
+    .timeLimit(.minutes(ProcessInfo.processInfo.environment["GIT_DIFF_PARSER_MUTATION_SEEDS"] == nil ? 10 : 24 * 60)),
 )
 struct MutationTests {
     /// Structures the real fixtures lack, as one clean diff: a commit
@@ -81,7 +81,7 @@ struct MutationTests {
     @Test(
         "mutations of real diffs keep damage local and don't depend on chunking",
         .enabled(if: ProcessInfo.processInfo.environment["GIT_DIFF_PARSER_SKIP_NETWORK_TESTS"] == nil),
-        arguments: RealWorldFixture.allCases
+        arguments: RealWorldFixture.allCases,
     )
     func mutatedRealDiffs(fixture: RealWorldFixture) async throws {
         let url = try await RealWorldFixtureStore.localDiffURL(for: fixture)
@@ -102,7 +102,7 @@ struct MutationTests {
     private static func run(
         _ name: String,
         seeds: Range<Int>,
-        makeCheck: @escaping (inout SplitMix64) -> Result<MutationCheck, MutationCheck.SetupError>
+        makeCheck: @escaping (inout SplitMix64) -> Result<MutationCheck, MutationCheck.SetupError>,
     ) {
         let trace = ProcessInfo.processInfo.environment["GIT_DIFF_PARSER_MUTATION_TRACE"] != nil
         let perWindow = mutationsPerWindow
@@ -127,7 +127,7 @@ struct MutationTests {
                     // Odd seeds then pile more edits on top.
                     let pileFailures = seed.isMultiple(of: 2) ? [] : MutationCheck.failures(
                         ofDamaged: Mutation.piled(onto: mutation.applied(to: check.window.bytes), using: &generator),
-                        using: &generator
+                        using: &generator,
                     ).map { "with more edits piled on, \($0)" }
                     let failures = mutationFailures + pileFailures
                     guard !failures.isEmpty else { return nil }

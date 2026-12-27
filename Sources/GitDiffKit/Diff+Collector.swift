@@ -69,7 +69,8 @@ extension Diff {
                 diff.preamble.append(content, endsWithCarriageReturn: endsWithCarriageReturn)
             } else {
                 diff.files[diff.files.count - 1].storage.appendUnrecognizedLine(
-                    content, endsWithCarriageReturn: endsWithCarriageReturn
+                    content,
+                    endsWithCarriageReturn: endsWithCarriageReturn,
                 )
             }
         }
