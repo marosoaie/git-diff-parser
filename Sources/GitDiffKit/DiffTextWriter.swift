@@ -39,6 +39,7 @@ struct DiffTextWriter {
     private mutating func append(_ file: DiffFile, flushingTo write: (ArraySlice<UInt8>) throws -> Void) rethrows {
         try flushIfFull(write)
         text.append(contentsOf: file.rawHeader)
+        // Flush between records so a large patch never needs a second full-size buffer.
         for line in file.binaryPatchLines {
             try flushIfFull(write)
             append(line)
