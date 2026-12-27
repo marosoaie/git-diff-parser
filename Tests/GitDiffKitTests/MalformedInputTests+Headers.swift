@@ -105,7 +105,7 @@ extension MalformedInputTests {
 
     @Test(
         "broken quoting in a diff --git line leaves the path unknown instead of trapping",
-        arguments: ["\"a/abc b/abc", "\"", "\"a/abc\\\" b/abc", "a/x \"b/x", "a/x \"b/x\\\"", ""]
+        arguments: ["\"a/abc b/abc", "\"", "\"a/abc\\\" b/abc", "a/x \"b/x", "a/x \"b/x\\\"", ""],
     )
     func brokenQuoting(names: String) {
         #expect(FileHeaderParser.gitLinePath(Array(names.utf8)[...]) == nil)
@@ -153,7 +153,7 @@ extension MalformedInputTests {
             oldMode: .regular,
             newMode: .regular,
             oldObjectID: ObjectID(hex: Array("1234567".utf8)[...]),
-            newObjectID: ObjectID(hex: Array("89abcde".utf8)[...])
+            newObjectID: ObjectID(hex: Array("89abcde".utf8)[...]),
         ))
     }
 
@@ -174,7 +174,7 @@ extension MalformedInputTests {
             (old: "1970-01-01 01:00:00 +0000", new: "2026-10-25 12:00:00 +0000", .modified),
             (old: "1970-01-01 00:00:00.000000001 +0000", new: "2026-10-25 12:00:00 +0000", .modified),
             (old: "1970-01-01 01:00:00", new: "2026-10-25 12:00:00", .modified),
-        ]
+        ],
     )
     func epochTimestamps(old: String, new: String, change: Change) {
         let hunk = switch change {

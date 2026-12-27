@@ -7,6 +7,11 @@ follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
 
 ## Unreleased
 
+### Changed
+
+- Standardized Swift formatting and organized parser types into separate
+  files. The public API and diff format are unchanged.
+
 ### Fixed
 
 - When parsing `git diff --no-prefix`, GitDiffKit now keeps literal

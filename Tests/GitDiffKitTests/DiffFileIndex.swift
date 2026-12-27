@@ -37,8 +37,14 @@ struct DiffFileIndex {
     var fileCount: Int { fileStarts.count - 1 }
 
     private static let notableMarkers = [
-        "\nnew file mode ", "\ndeleted file mode ", "\nold mode ", "\nrename from ", "\ncopy from ",
-        "\nBinary files ", "\nGIT binary patch", "\n\\ ",
+        "\nnew file mode ",
+        "\ndeleted file mode ",
+        "\nold mode ",
+        "\nrename from ",
+        "\ncopy from ",
+        "\nBinary files ",
+        "\nGIT binary patch",
+        "\n\\ ",
     ]
 
     private static func offsets(of marker: String, in data: Data) -> [Int] {

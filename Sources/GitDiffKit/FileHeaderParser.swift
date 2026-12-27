@@ -96,9 +96,10 @@ struct FileHeaderParser: Sendable {
         case .combined: Self.combinedHandlers
         case .unified: Self.unifiedHandlers
         }
-        guard let (handler, value) = handlers.lazy
-            .compactMap({ prefix, handler in line.dropping(prefix: prefix).map { (handler, $0) } })
-            .first
+        guard
+            let (handler, value) = handlers.lazy
+                .compactMap({ prefix, handler in line.dropping(prefix: prefix).map { (handler, $0) } })
+                .first
         else { return .notHeader }
         return handler(&self, value) ? .accepted : .valueIgnored
     }
@@ -140,7 +141,7 @@ struct FileHeaderParser: Sendable {
             oldObjectID: oldObjectID,
             newObjectID: newObjectID,
             dissimilarity: dissimilarity,
-            isBinary: isBinary
+            isBinary: isBinary,
         )
     }
 
@@ -225,12 +226,9 @@ struct FileHeaderParser: Sendable {
     }
 
     private var sidePaths: (old: DiffPath?, new: DiffPath?) {
-        // With /dev/null, a name already matching the resolved git header
-        // path has a literal leading directory, even if it looks like a prefix.
-        if let gitLinePath {
-            if oldSide == .devNull, newSide == .path(gitLinePath.bytes) { return (nil, gitLinePath) }
-            if newSide == .devNull, oldSide == .path(gitLinePath.bytes) { return (gitLinePath, nil) }
-        }
+        // A surviving name equal to the resolved git path already includes its literal leading directory.
+        if let gitLinePath, oldSide == .devNull, newSide == .path(gitLinePath.bytes) { return (nil, gitLinePath) }
+        if let gitLinePath, newSide == .devNull, oldSide == .path(gitLinePath.bytes) { return (gitLinePath, nil) }
         func bytes(_ side: Side?) -> [UInt8]? {
             guard case .path(let bytes) = side else { return nil }
             return bytes
@@ -263,9 +261,10 @@ struct FileHeaderParser: Sendable {
             second = PathQuoting.unquoted(rest)
         } else if let secondStart = names.firstIndex(of: quote) {
             // An unquoted name can't contain a quote, so this one opens the second.
-            guard secondStart > names.startIndex,
-                  isSeparator(names[names.index(before: secondStart)]),
-                  PathQuoting.endOfQuotedPrefix(names[secondStart...]) == names.endIndex
+            guard
+                secondStart > names.startIndex,
+                isSeparator(names[names.index(before: secondStart)]),
+                PathQuoting.endOfQuotedPrefix(names[secondStart...]) == names.endIndex
             else { return nil }
             first = Array(names[..<names.index(before: secondStart)])
             second = PathQuoting.unquoted(names[secondStart...])
@@ -322,8 +321,9 @@ extension FileHeaderParser {
     /// Splits `a,b..c`: records the parent count and returns `c`, or nil
     /// with no `..`.
     private mutating func parseCombinedList(_ value: ArraySlice<UInt8>) -> ArraySlice<UInt8>? {
-        guard let dot = value.firstIndex(of: UInt8(ascii: ".")),
-              let result = value[dot...].dropping(prefix: Self.dotDot)
+        guard
+            let dot = value.firstIndex(of: UInt8(ascii: ".")),
+            let result = value[dot...].dropping(prefix: Self.dotDot)
         else { return nil }
         parentCountHint = value[..<dot].count { $0 == UInt8(ascii: ",") } + 1
         return result
@@ -338,7 +338,7 @@ extension FileHeaderParser {
             newPath: isDeletion ? nil : sidePaths.new ?? gitLinePath,
             newMode: isDeletion ? nil : newMode,
             newObjectID: newObjectID,
-            isBinary: isBinary
+            isBinary: isBinary,
         )
     }
 
@@ -347,8 +347,9 @@ extension FileHeaderParser {
     /// never gets here.
     private mutating func parseIndex(_ value: ArraySlice<UInt8>) -> Bool {
         // As in git, the first dot must start the "..".
-        guard let dot = value.firstIndex(of: UInt8(ascii: ".")),
-              let rest = value[dot...].dropping(prefix: Self.dotDot)
+        guard
+            let dot = value.firstIndex(of: UInt8(ascii: ".")),
+            let rest = value[dot...].dropping(prefix: Self.dotDot)
         else { return false }
         let newEnd = rest.firstIndex(of: UInt8(ascii: " ")) ?? rest.endIndex
         let hasMode = newEnd < rest.endIndex

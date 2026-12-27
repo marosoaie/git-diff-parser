@@ -22,7 +22,8 @@ public struct ObjectID: Sendable, Hashable, CustomStringConvertible {
         let nibbles = hex.compactMap(Self.nibble)
         guard nibbles.count == hex.count else { return nil }
         hexDigitCount = nibbles.count
-        nibbles.enumerated().forEach { offset, nibble in
+        // Pack each nibble directly into its destination word.
+        for (offset, nibble) in nibbles.enumerated() {
             let bits = UInt64(nibble) << Self.shift(of: offset)
             switch offset / 16 {
             case 0: word0 |= bits

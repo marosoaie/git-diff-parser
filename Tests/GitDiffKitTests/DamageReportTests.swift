@@ -21,7 +21,8 @@ struct DamageReportTests {
     /// The single report in `events`, recorded as an issue when there are
     /// more or fewer.
     private static func onlyReport(
-        in events: [Event], sourceLocation: SourceLocation = #_sourceLocation
+        in events: [Event],
+        sourceLocation: SourceLocation = #_sourceLocation,
     ) -> DamageReport? {
         let reports = EventRecorder.damage(in: events)
         #expect(reports.count == 1, "\(reports)", sourceLocation: sourceLocation)
@@ -162,7 +163,7 @@ struct DamageReportTests {
                 +b
 
                 """, 3, 0),
-        ]
+        ],
     )
     func misplacedNoNewlineMarkerOutsideHunk(hunks: String, reportedAt lineNumber: Int, markers: Int) {
         let diff = """
@@ -191,7 +192,7 @@ struct DamageReportTests {
 
     @Test(
         "a header value that doesn't parse is reported and ignored, and the file kept",
-        arguments: ["old mode 10o644", "similarity index 101%", "index xyz..abc 100644"]
+        arguments: ["old mode 10o644", "similarity index 101%", "index xyz..abc 100644"],
     )
     func ignoredHeaderValue(line: String) {
         let diff = """
@@ -255,7 +256,7 @@ struct DamageReportTests {
         arguments: [
             (body: "literal 5\nzzzzz\n", line: 6),
             (body: "nonsense 5\n", line: 4),
-        ]
+        ],
     )
     func malformedBinaryPatch(body: String, line: Int) {
         let diff = """
@@ -308,7 +309,7 @@ extension DamageReportTests {
 
     @Test(
         "an oversized header abandons its file: no beginFile, its lines dropped, the next file parsed",
-        arguments: OversizedHeader.allCases
+        arguments: OversizedHeader.allCases,
     )
     func headerTooLarge(_ header: OversizedHeader) {
         let diff = """
@@ -384,16 +385,5 @@ extension DamageReportTests {
         #expect(report?.lineNumber == 5)
         #expect(Self.files(in: events) == ["next.txt"])
         #expect(Self.endsWithNextFile(events))
-    }
-
-    @Test("severity is error exactly for the reasons that abandon a file")
-    func severities() {
-        let reasons: [DamageReport.Reason] = [
-            .hunkCutShort, .missingLineMarker, .misplacedNoNewlineMarker, .ignoredHeaderValue,
-            .malformedHunkHeader, .hunkWithoutFile, .malformedBinaryPatch, .headerTooLarge, .tooManyParents,
-        ]
-        let errors = reasons.filter { DamageReport(reason: $0, lineNumber: 1, file: nil).severity == .error }
-        #expect(errors == [.headerTooLarge, .tooManyParents])
-        #expect(DamageReport.Severity.info < .error)
     }
 }

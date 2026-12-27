@@ -16,7 +16,7 @@ extension MutationCheck {
         let kept = Diff(
             preamble: diff.preamble,
             files: Array(files),
-            hasNoNewlineAtEnd: files.count == diff.files.count && diff.hasNoNewlineAtEnd
+            hasNoNewlineAtEnd: files.count == diff.files.count && diff.hasNoNewlineAtEnd,
         )
         return firstDifference(Diff(diff: [UInt8](rendering: kept)).replayedEvents, kept.replayedEvents)
             .map { "the model's rendering parses to a different model: \($0)" }

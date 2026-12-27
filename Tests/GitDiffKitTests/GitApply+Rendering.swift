@@ -16,7 +16,7 @@ extension GitApply {
             NumstatEntry(
                 added: file.header.isBinary ? nil : file.addedLineCount,
                 deleted: file.header.isBinary ? nil : file.deletedLineCount,
-                path: (file.header.newPath ?? file.header.oldPath)?.bytes ?? []
+                path: (file.header.newPath ?? file.header.oldPath)?.bytes ?? [],
             )
         }
     }
@@ -70,8 +70,12 @@ extension GitApply {
             [old, text(" => "), new]
         } else {
             [
-                Array(old.prefix(prefixLength)), text("{"), Array(old.dropFirst(prefixLength)),
-                text(" => "), Array(new.dropFirst(prefixLength)), text("}"),
+                Array(old.prefix(prefixLength)),
+                text("{"),
+                Array(old.dropFirst(prefixLength)),
+                text(" => "),
+                Array(new.dropFirst(prefixLength)),
+                text("}"),
             ]
         }
         let parts: [[UInt8]] = [text(" \(verb) ")] + names + [text(" (\(score)%)\n")]

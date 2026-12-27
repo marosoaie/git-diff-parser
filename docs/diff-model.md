@@ -77,8 +77,8 @@ design in what it does and drops:
 | `@@@` (combined diff) | Not recognized: **the whole merge diff yields nothing**, and content such as `+++ resolved` is read as a file header (harmless today only because no `@@ ` follows) | measured below |
 | `\ No newline at end of file` | Skipped | `DiffParser.swift:118` |
 | Deleted and context lines | Counted for hunk budgets, not reported | `processHunkContentLine` |
-| `\r` before `\n` | Stripped from every line, so CRLF diffs parse like LF ones | `ByteLineConsumer.swift:60` |
-| Lines over 1 MiB | Processed truncated, uniformly | `ByteLineConsumer.swift:23` |
+| `\r` before `\n` | Stripped from every line, so CRLF diffs parse like LF ones | `ByteLineConsumer.swift` |
+| Lines over 1 MiB | Processed truncated, uniformly | `LineCarry.swift` |
 
 The real-world fixtures show what the model has to carry:
 

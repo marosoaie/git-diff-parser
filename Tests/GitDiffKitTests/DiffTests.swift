@@ -38,8 +38,14 @@ struct DiffTests {
         """
 
     static let crlf = [
-        "diff --git a/w.txt b/w.txt", "--- a/w.txt", "+++ b/w.txt",
-        "@@ -1,2 +1,2 @@ section", " one", "-two", "+TWO", "",
+        "diff --git a/w.txt b/w.txt",
+        "--- a/w.txt",
+        "+++ b/w.txt",
+        "@@ -1,2 +1,2 @@ section",
+        " one",
+        "-two",
+        "+TWO",
+        "",
     ].joined(separator: "\r\n")
 
     static let binaryPatch = """
@@ -149,7 +155,12 @@ struct DiffTests {
         let text = { (lines: DiffFile.TextLines) in lines.map { String(decoding: $0.content, as: UTF8.self) } }
         #expect(text(diff.preamble) == ["commit aaaaaaa", "Author: A <a@example.com>", "", "    First", ""])
         #expect(text(diff.files[0].hunks[0].trailingLines) == [
-            "", "commit bbbbbbb", "Author: B <b@example.com>", "", "    Second", "",
+            "",
+            "commit bbbbbbb",
+            "Author: B <b@example.com>",
+            "",
+            "    Second",
+            "",
         ])
         #expect(text(diff.files[1].hunks[0].trailingLines) == ["-- ", "2.50.0"])
         #expect(diff.files.allSatisfy { $0.leadingLines.isEmpty })
@@ -175,7 +186,12 @@ struct DiffTests {
         #expect(file.header.isBinary)
         #expect(file.rawHeader.suffix(17) == Self.bytes("GIT binary patch\n"))
         #expect(file.binaryPatchLines.map(\.content) == [
-            "literal 8", "PcmeAS@N;M2<X{H?3F!fc", "", "literal 7", "OcmeAS@N;KiWC8#POaXEL", "",
+            "literal 8",
+            "PcmeAS@N;M2<X{H?3F!fc",
+            "",
+            "literal 7",
+            "OcmeAS@N;KiWC8#POaXEL",
+            "",
         ].map(Self.bytes))
         #expect(file.hunks.isEmpty && file.leadingLines.isEmpty)
         #expect(diff.files.map(\.header.newPath?.string) == ["img.bin", "next.txt"])
@@ -218,7 +234,8 @@ struct DiffTests {
         let latin1: [UInt8] = Array("--- a/f\n+++ b/f\n@@ -1 +1 @@\n-caf".utf8) + [0xE9]
             + Array("\n+caf".utf8) + [0xE9, 0x21, 0x0A]
         #expect(Diff(diff: latin1).files[0].lines.map(\.content) == [
-            Array("caf".utf8)[...] + [0xE9], Array("caf".utf8)[...] + [0xE9, 0x21],
+            Array("caf".utf8)[...] + [0xE9],
+            Array("caf".utf8)[...] + [0xE9, 0x21],
         ])
     }
 

@@ -7,7 +7,8 @@ extension GitApplyOracleTests {
     // With metadata in `normal`, a `diff ` line's only code is its reset.
     @Test(
         "a coloured diff parses as the same full model as the plain one, for any chunking and metadata colour",
-        arguments: variants, ["bold", "normal"]
+        arguments: variants,
+        ["bold", "normal"],
     )
     func coloured(variant: Variant, metadataColour: String) throws {
         let plain = try Self.withDiff(variant) { diff, _ in Diff.of(try Array(Data(contentsOf: diff))) }
@@ -30,7 +31,7 @@ extension GitApplyOracleTests {
             ["show", "--stat", "-p", "--binary", "main"],
             ["log", "-p", "--binary", "main"],
             ["format-patch", "--stdout", "--binary", "--root", "main"],
-        ]
+        ],
     )
     func colouredLog(arguments: [String]) throws {
         let plain = try Self.withOutput(of: arguments) { output, _ in Diff.of(try Array(Data(contentsOf: output))) }

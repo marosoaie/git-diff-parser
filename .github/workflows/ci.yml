@@ -48,15 +48,21 @@ jobs:
       - name: Run tests
         run: swift test --skip-build
 
-      # Annotates every violation, in or out of the pull request's changes.
-      # The log is the same violations in the format Steward reads, from
-      # SwiftLint's cache; the annotating run decides the step's outcome.
-      - name: SwiftLint
+      - name: Install pinned Swift style tools
         if: ${{ !cancelled() }}
+        id: style-tools
+        run: scripts/install-style-tools
+
+      - name: Check formatting and lint
+        if: ${{ !cancelled() && steps.style-tools.outcome == 'success' }}
         run: |
-          which swiftlint || brew install swiftlint
-          swiftlint lint --quiet > swiftlint.log || true
-          swiftlint lint --quiet --reporter github-actions-logging
+          set -o pipefail
+          # Keep the plain diagnostics for Steward even if the build failed.
+          if ! scripts/style | tee swiftlint.log; then
+            swiftlint lint --quiet --strict --reporter github-actions-logging
+            exit 1
+          fi
+          scripts/test-style
 
       # Fails on any DocC warning, such as a broken symbol link. Derived
       # data goes outside .build, which the cache above saves.
@@ -70,8 +76,9 @@ jobs:
       # This repository's Dangerfile/, on the two logs above: it fails on
       # warnings on changed lines and posts one summary comment. Steward
       # refuses push events.
+      # An install failure already fails the job. Skip the report without a real lint log.
       - name: Steward
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && steps.style-tools.outcome == 'success' && github.event_name == 'pull_request' }}
         uses: marosoaie/steward-action@v0.3.0
 
       - name: Test the Dangerfile's rules

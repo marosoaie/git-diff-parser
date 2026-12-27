@@ -1,6 +1,6 @@
-@testable import Dangerfile
 import StewardTesting
 import Testing
+@testable import Dangerfile
 
 /// Every rule at once, as ci.yml's run checks a pull request, against a
 /// fake host that records what the run posts.
@@ -16,7 +16,7 @@ struct ChecksTests {
         let context = try Context.fixture(
             diff: SampleDiff.sourceWithChangelog,
             files: SampleDiff.sourceFiles,
-            workspace: workspace.path
+            workspace: workspace.path,
         )
         let host = FakePullRequestHost(pullRequest: context.pullRequest)
         let outcome = await Checks.run(on: context, postingTo: host)
@@ -32,7 +32,7 @@ struct ChecksTests {
         let context = try Context.fixture(
             diff: SampleDiff.sourceWithChangelog,
             files: SampleDiff.sourceFiles,
-            workspace: workspace.path
+            workspace: workspace.path,
         )
         let host = FakePullRequestHost(pullRequest: context.pullRequest)
         let outcome = await Checks.run(on: context, postingTo: host)

@@ -37,8 +37,10 @@ extension RenderingTests {
                 RenderingTests.bytes("--- a/f\n+++ b/f\n@@ -1 +1 @@\n-caf") + [0xE9]
                     + RenderingTests.bytes("\n+caf") + [0xE9, 0xFF, 0x0A]
             case .crlfTransport:
-                RenderingTests.bytes(Shape.statuses.replacing("\n", with: "\r\n")
-                    + LineEndingTests.crlfWithMarkers)
+                RenderingTests.bytes(
+                    Shape.statuses.replacing("\n", with: "\r\n")
+                        + LineEndingTests.crlfWithMarkers,
+                )
             default:
                 RenderingTests.bytes(text)
             }

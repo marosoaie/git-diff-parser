@@ -109,7 +109,10 @@ public struct LineRangeSet: Sendable, Equatable {
             return
         }
         if extendsCheaply(with: other) {
-            other.ranges.forEach { insert($0) }
+            // Insert into this set in place to reuse its range storage.
+            for range in other.ranges {
+                insert(range)
+            }
         } else {
             self = LineRangeSet(ranges + other.ranges)
         }

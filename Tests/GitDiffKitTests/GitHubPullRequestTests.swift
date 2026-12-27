@@ -8,13 +8,14 @@ import Testing
 /// clients. `GIT_DIFF_PARSER_GITHUB_ORACLE` turns it on, and `GITHUB_TOKEN`
 /// lifts GitHub's rate limit for the first run; later ones read the cache.
 @Suite(
-    "GitHub's per-file counts for real pull requests", .serialized,
-    .enabled(if: GitHubPullRequests.isEnabled)
+    "GitHub's per-file counts for real pull requests",
+    .serialized,
+    .enabled(if: GitHubPullRequests.isEnabled),
 )
 struct GitHubPullRequestTests {
     @Test(
         "every pull request's per-file counts match GitHub's, and its model renders back",
-        arguments: GitHubPullRequests.all
+        arguments: GitHubPullRequests.all,
     )
     func matchesGitHub(pullRequest: String) async throws {
         let bytes = try await GitHubPullRequests.diff(of: pullRequest)

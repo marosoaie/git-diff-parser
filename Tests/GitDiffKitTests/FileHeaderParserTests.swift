@@ -24,7 +24,7 @@ struct FileHeaderParserTests {
             format: .git,
             change: .renamed(similarity: 100),
             oldPath: DiffPath(Array("caf".utf8) + [0xE9] + Array(" x.txt".utf8)),
-            newPath: DiffPath(Array("caf".utf8) + [0xE9] + Array(" y.txt".utf8))
+            newPath: DiffPath(Array("caf".utf8) + [0xE9] + Array(" y.txt".utf8)),
         )])
     }
 
@@ -70,16 +70,23 @@ struct FileHeaderParserTests {
             """)
         #expect(files.map(\.header) == [
             FileHeader(
-                format: .git, change: .modified, oldPath: Self.path("mode.sh"), newPath: Self.path("mode.sh"),
-                oldMode: .regular, newMode: .executable
+                format: .git,
+                change: .modified,
+                oldPath: Self.path("mode.sh"),
+                newPath: Self.path("mode.sh"),
+                oldMode: .regular,
+                newMode: .executable,
             ),
             FileHeader(
-                format: .git, change: .modified,
-                oldPath: Self.path("sp ace/bin file.bin"), newPath: Self.path("sp ace/bin file.bin"),
-                oldMode: .regular, newMode: .regular,
+                format: .git,
+                change: .modified,
+                oldPath: Self.path("sp ace/bin file.bin"),
+                newPath: Self.path("sp ace/bin file.bin"),
+                oldMode: .regular,
+                newMode: .regular,
                 oldObjectID: ObjectID(hex: Array("8352675".utf8)[...]),
                 newObjectID: ObjectID(hex: Array("1592e5c".utf8)[...]),
-                isBinary: true
+                isBinary: true,
             ),
         ])
         #expect(files.map(\.header.modeChanged) == [true, false])
@@ -92,7 +99,7 @@ struct FileHeaderParserTests {
             ("ABCDEF0", "abcdef0"),
             (String(repeating: "f", count: 40), String(repeating: "f", count: 40)),
             (String(repeating: "0123456789abcdef", count: 4), String(repeating: "0123456789abcdef", count: 4)),
-        ]
+        ],
     )
     func objectIDs(hex: String, description: String) {
         let id = ObjectID(hex: Array(hex.utf8)[...])
@@ -102,7 +109,11 @@ struct FileHeaderParserTests {
     }
 
     @Test("an object ID rejects no digits, too many, and non-hex bytes", arguments: [
-        "", String(repeating: "a", count: 65), "abcg", "12 4", "-1",
+        "",
+        String(repeating: "a", count: 65),
+        "abcg",
+        "12 4",
+        "-1",
     ])
     func invalidObjectIDs(hex: String) {
         #expect(ObjectID(hex: Array(hex.utf8)[...]) == nil)
@@ -117,7 +128,8 @@ struct FileHeaderParserTests {
 
     @Test("git's original 'rename old'/'rename new' spellings and a rewrite's dissimilarity parse")
     func oldRenameSpellingsAndDissimilarity() {
-        let headers = Self.scan("""
+        let headers = Self.scan(
+            """
             diff --git a/one b/two
             similarity index 75%
             rename old one
@@ -125,7 +137,8 @@ struct FileHeaderParserTests {
             diff --git a/three b/three
             dissimilarity index 88%
 
-            """).map(\.header)
+            """,
+        ).map(\.header)
         #expect(headers.map(\.change) == [.renamed(similarity: 75), .modified])
         #expect(headers.map(\.oldPath) == [Self.path("one"), Self.path("three")])
         #expect(headers.map(\.newPath) == [Self.path("two"), Self.path("three")])
@@ -140,10 +153,11 @@ struct FileHeaderParserTests {
             ("b/x", "a/x", "x", "x"),          // -R swaps a/ and b/
             ("b/x", "b/x", "b/x", "b/x"),      // the same letter twice is a directory
             ("a/x", "x", "a/x", "x"),          // so is a letter facing a bare path
-        ]
+        ],
     )
     func prefixes(old: String, new: String, oldPath: String, newPath: String) {
-        let header = Self.scan("""
+        let header = Self.scan(
+            """
             diff --git \(old) \(new)
             --- \(old)
             +++ \(new)
@@ -151,7 +165,8 @@ struct FileHeaderParserTests {
             -a
             +b
 
-            """).first?.header
+            """,
+        ).first?.header
         #expect(header?.oldPath == Self.path(oldPath))
         #expect(header?.newPath == Self.path(newPath))
     }

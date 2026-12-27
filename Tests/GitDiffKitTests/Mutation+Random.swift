@@ -46,7 +46,9 @@ extension Mutation {
     }
 
     private static func lineEndingEdit(
-        _ kind: Kind, in window: DiffWindow, using generator: inout SplitMix64
+        _ kind: Kind,
+        in window: DiffWindow,
+        using generator: inout SplitMix64,
     ) -> Mutation? {
         let newlines = window.lines.map { $0.upperBound - 1 }.filter { window.bytes[$0] == DiffWindow.newline }
         guard !newlines.isEmpty else { return nil }
@@ -74,8 +76,9 @@ extension Mutation {
             guard first.upperBound < bytes.count else { return nil }
             let second = window.lines[window.lineIndex(startingAt: first.upperBound)]
             return Mutation(
-                kind: kind, range: first.lowerBound..<second.upperBound,
-                replacement: Array(bytes[second]) + Array(bytes[first])
+                kind: kind,
+                range: first.lowerBound..<second.upperBound,
+                replacement: Array(bytes[second]) + Array(bytes[first]),
             )
         case .lineCopied:
             let source = Array(bytes[window.lines[structuralLine(in: window, using: &generator)]])
@@ -88,7 +91,9 @@ extension Mutation {
     }
 
     private static func syntaxEdit(
-        _ kind: Kind, in window: DiffWindow, using generator: inout SplitMix64
+        _ kind: Kind,
+        in window: DiffWindow,
+        using generator: inout SplitMix64,
     ) -> Mutation? {
         let bytes = window.bytes
         switch kind {
@@ -125,14 +130,42 @@ extension Mutation {
     /// Lines the parser gives meaning to, most of which the real fixtures
     /// lack.
     private static let syntaxLines = [
-        "GIT binary patch", "literal 0", "literal 12", "delta 7", "zcmV?d00001", "",
-        "Binary files a/x and b/x differ", "Files a/x and b/x differ", "\\ No newline at end of file",
-        "@@ -1 +1 @@", "@@ -0,0 +1,3 @@ heading", "@@@ -1 -1 +1 @@@", "@@@@ -1,2 -1 -1 +1,2 @@@@",
-        "--- a/x", "+++ b/x", "--- /dev/null", "+++ /dev/null", "rename from x", "rename to y",
-        "copy from x", "copy to y", "similarity index 50%", "dissimilarity index 101%", "old mode 100644",
-        "new mode 100755", "new file mode 100644", "deleted file mode 100644", "index 0000000..1111111 100644",
-        "index 1111111,2222222..3333333", "mode 100644,100644..100755", "diff --git a/x b/x", "diff --cc x",
-        "diff -u a/x b/x", "Only in a: x", "commit 0123456789abcdef", "--- ",
+        "GIT binary patch",
+        "literal 0",
+        "literal 12",
+        "delta 7",
+        "zcmV?d00001",
+        "",
+        "Binary files a/x and b/x differ",
+        "Files a/x and b/x differ",
+        "\\ No newline at end of file",
+        "@@ -1 +1 @@",
+        "@@ -0,0 +1,3 @@ heading",
+        "@@@ -1 -1 +1 @@@",
+        "@@@@ -1,2 -1 -1 +1,2 @@@@",
+        "--- a/x",
+        "+++ b/x",
+        "--- /dev/null",
+        "+++ /dev/null",
+        "rename from x",
+        "rename to y",
+        "copy from x",
+        "copy to y",
+        "similarity index 50%",
+        "dissimilarity index 101%",
+        "old mode 100644",
+        "new mode 100755",
+        "new file mode 100644",
+        "deleted file mode 100644",
+        "index 0000000..1111111 100644",
+        "index 1111111,2222222..3333333",
+        "mode 100644,100644..100755",
+        "diff --git a/x b/x",
+        "diff --cc x",
+        "diff -u a/x b/x",
+        "Only in a: x",
+        "commit 0123456789abcdef",
+        "--- ",
     ]
 
     /// `bytes` with two to six more random edits, each made on the last
@@ -172,9 +205,25 @@ extension Mutation {
     }
 
     private static let structuralPrefixes = [
-        "diff ", "index ", "--- ", "+++ ", "@@", "new file mode ", "deleted file mode ", "old mode ", "new mode ",
-        "similarity index ", "dissimilarity index ", "rename ", "copy ", "Binary files ", "GIT binary patch",
-        "literal ", "delta ", "\\ ", "mode ",
+        "diff ",
+        "index ",
+        "--- ",
+        "+++ ",
+        "@@",
+        "new file mode ",
+        "deleted file mode ",
+        "old mode ",
+        "new mode ",
+        "similarity index ",
+        "dissimilarity index ",
+        "rename ",
+        "copy ",
+        "Binary files ",
+        "GIT binary patch",
+        "literal ",
+        "delta ",
+        "\\ ",
+        "mode ",
     ].map { Array($0.utf8) }
 
     /// One number of a `@@` line replaced: nudged, zeroed, doubled, or
@@ -197,8 +246,16 @@ extension Mutation {
             partial > 1 << 50 ? partial : partial * 10 + Int(digit - UInt8(ascii: "0"))
         }
         let replacement = generator.element(of: [
-            "\(value + 1)", "\(max(0, value - 1))", "0", "\(value * 2)", "\(value + 1000)",
-            "\(1 << 48)", "\((1 << 48) + 1)", "\(Int.max)", "99999999999999999999", "",
+            "\(value + 1)",
+            "\(max(0, value - 1))",
+            "0",
+            "\(value * 2)",
+            "\(value + 1000)",
+            "\(1 << 48)",
+            "\((1 << 48) + 1)",
+            "\(Int.max)",
+            "99999999999999999999",
+            "",
         ])
         return Mutation(kind: .hunkCountChanged, range: number, replacement: Array(replacement.utf8))
     }

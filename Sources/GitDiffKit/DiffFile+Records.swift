@@ -39,7 +39,7 @@ extension DiffFile {
                 newNumber: flags.contains(.hasNewNumber) ? newNumber : nil,
                 endsWithCarriageReturn: flags.contains(.endsWithCarriageReturn),
                 isTruncated: flags.contains(.isTruncated),
-                hasNoMarker: flags.contains(.hasNoMarker)
+                hasNoMarker: flags.contains(.hasNoMarker),
             )
         }
     }
