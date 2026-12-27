@@ -1,5 +1,4 @@
 import Testing
-@testable import GitDiffKit
 
 /// Comparisons against an oracle's output that report where results part
 /// ways rather than dumping both.

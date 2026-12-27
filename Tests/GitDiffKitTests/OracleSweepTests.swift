@@ -25,7 +25,8 @@ struct OracleSweepTests {
         var tally: [String: Int] = [:]
         var largest = 0
         var mismatches: [String] = []
-        try commits.forEach { commit in
+        // Track maxima, totals and a bounded mismatch report across commits.
+        for commit in commits {
             let bytes = try OracleSweep.patch(of: commit, in: clone)
             let summary = DiffSummary.of(bytes)
             let (ours, oracle) = OracleSweep.comparable(summary.files, try OracleSweep.numstat(of: commit, in: clone))
@@ -38,7 +39,7 @@ struct OracleSweepTests {
                     #expect(rendersBack, "\(commit) doesn't render back")
                 }
                 mismatches.append(commit)
-                return
+                continue
             }
             tally.merge(OracleSweep.tally(diff), uniquingKeysWith: +)
             largest = max(largest, bytes.count)
