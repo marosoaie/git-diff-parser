@@ -58,7 +58,6 @@ identifier_name:
   min_length:
     warning: 1
 
-
 one_declaration_per_file:
   severity: error
 

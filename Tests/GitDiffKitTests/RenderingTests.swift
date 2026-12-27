@@ -21,7 +21,7 @@ struct RenderingTests {
 
     @Test(
         "every sample renders back, the same for any chunking of the input",
-        arguments: DiffTests.Sample.allCases.filter { $0 != .combinedAndDamaged }
+        arguments: DiffTests.Sample.allCases.filter { $0 != .combinedAndDamaged },
     )
     func samplesRoundTrip(sample: DiffTests.Sample) {
         let input = sample.bytes
@@ -33,7 +33,7 @@ struct RenderingTests {
 
     @Test(
         "a last line without a newline renders back without one, wherever it lands",
-        arguments: LineEndingTests.LastLine.allCases
+        arguments: LineEndingTests.LastLine.allCases,
     )
     func unterminatedLastLine(lastLine: LineEndingTests.LastLine) {
         let input = Self.bytes(lastLine.text)
@@ -43,7 +43,7 @@ struct RenderingTests {
 
     @Test(
         "rendering in chunks of any size gives the same text, in chunks of at least the size",
-        arguments: [1, 2, 7, 64]
+        arguments: [1, 2, 7, 64],
     )
     func outputChunks(chunkSize: Int) {
         // Each shape as is and without its final newline; and a last file
@@ -92,8 +92,15 @@ struct RenderingTests {
         #expect([UInt8](rendering: Diff(files: [file])) == Shape.renameWithEdits.bytes)
 
         let hunk = DiffHunk(
-            header: HunkHeader(oldStart: 1, oldCount: 2, newStart: 1, newCount: 1, oldCountIsImplicit: true,
-                               newCountIsImplicit: true, endsWithCarriageReturn: true),
+            header: HunkHeader(
+                oldStart: 1,
+                oldCount: 2,
+                newStart: 1,
+                newCount: 1,
+                oldCountIsImplicit: true,
+                newCountIsImplicit: true,
+                endsWithCarriageReturn: true,
+            ),
             heading: Self.bytes(" f()")[...],
             lines: [
                 DiffLine(info: LineInfo(kind: .deletion, oldNumber: 1, newNumber: nil), content: Self.bytes("a")[...]),
@@ -101,9 +108,9 @@ struct RenderingTests {
                     info: LineInfo(kind: .context, oldNumber: 2, newNumber: 1, endsWithCarriageReturn: true),
                     content: Self.bytes("b")[...],
                     hasNoNewlineAtEnd: true,
-                    noNewlineMarkerEndsWithCarriageReturn: true
+                    noNewlineMarkerEndsWithCarriageReturn: true,
                 ),
-            ]
+            ],
         )
         let bare = DiffFile(header: file.header, hunks: [hunk])
         // An implicit count other than 1 is written, so the line says what
@@ -117,7 +124,7 @@ struct RenderingTests {
             let info = LineInfo(kind: kind, oldNumber: 1, newNumber: 1, hasNoMarker: true)
             let hunk = DiffHunk(
                 header: HunkHeader(oldStart: 1, oldCount: 1, newStart: 1, newCount: 1),
-                lines: [DiffLine(info: info, content: Self.bytes("x")[...])]
+                lines: [DiffLine(info: info, content: Self.bytes("x")[...])],
             )
             let diff = Diff(files: [DiffFile(header: file.header, hunks: [hunk])])
             return String(decoding: [UInt8](rendering: diff), as: UTF8.self)

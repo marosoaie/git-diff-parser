@@ -30,20 +30,23 @@ enum EpochTimestamp {
     /// midnight; nil if it doesn't match git's pattern.
     private static func minutesSinceMidnight(_ text: ArraySlice<UInt8>) -> Int? {
         var cursor = text
-        guard let hour = cursor.digits(firstAtMost: 2),
-              cursor.take(UInt8(ascii: ":")),
-              let minute = cursor.digits(firstAtMost: 5),
-              cursor.take(UInt8(ascii: ":")),
-              cursor.digits(firstAtMost: 0) == 0
+        guard
+            let hour = cursor.digits(firstAtMost: 2),
+            cursor.take(UInt8(ascii: ":")),
+            let minute = cursor.digits(firstAtMost: 5),
+            cursor.take(UInt8(ascii: ":")),
+            cursor.digits(firstAtMost: 0) == 0
         else { return nil }
         if cursor.take(UInt8(ascii: ".")) {
             let zeros = cursor.prefix { $0 == UInt8(ascii: "0") }.count
             guard zeros > 0 else { return nil }
             cursor = cursor.dropFirst(zeros)
         }
-        guard cursor.take(UInt8(ascii: " ")), let sign = cursor.popFirst(),
-              sign == UInt8(ascii: "+") || sign == UInt8(ascii: "-"),
-              let zoneHours = cursor.digits(firstAtMost: 2)
+        guard
+            cursor.take(UInt8(ascii: " ")),
+            let sign = cursor.popFirst(),
+            sign == UInt8(ascii: "+") || sign == UInt8(ascii: "-"),
+            let zoneHours = cursor.digits(firstAtMost: 2)
         else { return nil }
         _ = cursor.take(UInt8(ascii: ":"))
         guard let zoneMinutes = cursor.digits(firstAtMost: 5), cursor.isEmpty else { return nil }
@@ -63,8 +66,10 @@ extension ArraySlice<UInt8> {
     /// Takes a two-digit number whose first digit is at most `limit`.
     fileprivate mutating func digits(firstAtMost limit: UInt8) -> Int? {
         let zero = UInt8(ascii: "0")
-        guard count >= 2, (zero...(zero + limit)).contains(self[startIndex]),
-              (zero...UInt8(ascii: "9")).contains(self[startIndex + 1])
+        guard
+            count >= 2,
+            (zero...(zero + limit)).contains(self[startIndex]),
+            (zero...UInt8(ascii: "9")).contains(self[startIndex + 1])
         else { return nil }
         let value = Int(self[startIndex] - zero) * 10 + Int(self[startIndex + 1] - zero)
         removeFirst(2)

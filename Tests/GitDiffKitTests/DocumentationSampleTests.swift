@@ -72,7 +72,7 @@ struct DocumentationSampleTests {
 
     @Test(
         "every manifest sample is a manifest SwiftPM accepts, depending on this package's product",
-        .timeLimit(.minutes(2))
+        .timeLimit(.minutes(2)),
     )
     func manifestSamplesParse() throws {
         let manifests = try CodeSample.documented().filter(\.isManifest)
@@ -91,16 +91,20 @@ struct DocumentationSampleTests {
             let sourceControl = try #require(dependencies.first?["sourceControl"] as? [[String: Any]])
             let location = try #require(sourceControl.first?["location"] as? [String: Any])
             let remote = try #require(location["remote"] as? [[String: Any]])
-            #expect(remote.first?["urlString"] as? String == "https://github.com/marosoaie/git-diff-parser.git",
-                    "\(sample)")
+            #expect(
+                remote.first?["urlString"] as? String == "https://github.com/marosoaie/git-diff-parser.git",
+                "\(sample)",
+            )
             let targets = try #require(manifest["targets"] as? [[String: Any]])
             let products = targets.flatMap { target in
                 (target["dependencies"] as? [[String: Any]] ?? []).compactMap { $0["product"] as? [Any] }
             }
             let product = try #require(products.first, "\(sample) depends on no product")
             #expect(product.first as? String == "GitDiffKit", "\(sample)")
-            #expect(product.dropFirst().first as? String == sourceControl.first?["identity"] as? String,
-                    "\(sample)")
+            #expect(
+                product.dropFirst().first as? String == sourceControl.first?["identity"] as? String,
+                "\(sample)",
+            )
             #expect(ownManifest.contains(".library(name: \"GitDiffKit\""))
         }
     }

@@ -18,7 +18,7 @@ public struct DiffHunk: Sendable, Equatable {
         header: HunkHeader,
         heading: ArraySlice<UInt8> = [],
         lines: DiffFile.Lines = [],
-        trailingLines: DiffFile.TextLines = []
+        trailingLines: DiffFile.TextLines = [],
     ) {
         self.header = header
         self.heading = heading

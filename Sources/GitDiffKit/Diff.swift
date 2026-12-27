@@ -46,7 +46,7 @@ public struct Diff: Sendable, Equatable {
         preamble: DiffFile.TextLines = [],
         files: [DiffFile] = [],
         damage: [DamageReport] = [],
-        hasNoNewlineAtEnd: Bool = false
+        hasNoNewlineAtEnd: Bool = false,
     ) {
         self.preamble = preamble
         self.files = files

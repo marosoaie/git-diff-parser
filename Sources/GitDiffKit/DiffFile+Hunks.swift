@@ -43,8 +43,8 @@ extension DiffFile {
                 trailingLines: TextLines(
                     bytes: storage.textBytes,
                     records: storage.unrecognizedLines,
-                    range: record.firstTrailingLine..<(next?.firstTrailingLine ?? storage.unrecognizedLines.count)
-                )
+                    range: record.firstTrailingLine..<(next?.firstTrailingLine ?? storage.unrecognizedLines.count),
+                ),
             )
         }
 

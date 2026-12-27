@@ -80,7 +80,10 @@ extension DiffEventParser {
     }
 
     private mutating func emit(
-        _ kind: LineInfo.Kind, content: ArraySlice<UInt8>, of line: RawLine, hasNoMarker: Bool = false
+        _ kind: LineInfo.Kind,
+        content: ArraySlice<UInt8>,
+        of line: RawLine,
+        hasNoMarker: Bool = false,
     ) {
         hunk.lastContentLine = lineNumber
         guard hunk.emitsEvents else { return }
@@ -90,7 +93,7 @@ extension DiffEventParser {
             newNumber: kind == .deletion ? nil : hunk.newLine,
             endsWithCarriageReturn: line.endsWithCarriageReturn,
             isTruncated: line.isTruncated,
-            hasNoMarker: hasNoMarker
+            hasNoMarker: hasNoMarker,
         )
         consumer.line(info, content: content.span)
     }

@@ -1,8 +1,8 @@
 import Foundation
+@testable import GitDiffKit
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-@testable import GitDiffKit
 
 /// Independent oracle: per-file added-line counts as computed by git's own
 /// patch parser, `git apply --numstat`.

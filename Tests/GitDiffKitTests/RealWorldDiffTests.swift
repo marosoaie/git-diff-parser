@@ -11,12 +11,12 @@ import Testing
     "Real-world large diffs",
     .serialized,
     .timeLimit(.minutes(10)),
-    .enabled(if: ProcessInfo.processInfo.environment["GIT_DIFF_PARSER_SKIP_NETWORK_TESTS"] == nil)
+    .enabled(if: ProcessInfo.processInfo.environment["GIT_DIFF_PARSER_SKIP_NETWORK_TESTS"] == nil),
 )
 struct RealWorldDiffTests {
     @Test(
         "per-file changed-line counts match git apply --numstat",
-        arguments: RealWorldFixture.allCases
+        arguments: RealWorldFixture.allCases,
     )
     func matchesGitNumstat(fixture: RealWorldFixture) async throws {
         let diffURL = try await RealWorldFixtureStore.localDiffURL(for: fixture)
@@ -33,13 +33,13 @@ struct RealWorldDiffTests {
         #expect(ours.count == oracle.count)
         #expect(
             mismatched.isEmpty,
-            "\(mismatched.count) files disagree with numstat; first: \(mismatched.prefix(5))"
+            "\(mismatched.count) files disagree with numstat; first: \(mismatched.prefix(5))",
         )
     }
 
     @Test(
         "headers and both numstat columns match git apply --summary and --numstat -z",
-        arguments: RealWorldFixture.allCases
+        arguments: RealWorldFixture.allCases,
     )
     func matchesGitApply(fixture: RealWorldFixture) async throws {
         let diffURL = try await RealWorldFixtureStore.localDiffURL(for: fixture)
@@ -55,7 +55,7 @@ struct RealWorldDiffTests {
 
     @Test(
         "the full model's line counts match git apply --numstat -z, with no damage",
-        arguments: RealWorldFixture.allCases
+        arguments: RealWorldFixture.allCases,
     )
     func fullModelMatchesGitApply(fixture: RealWorldFixture) async throws {
         let diffURL = try await RealWorldFixtureStore.localDiffURL(for: fixture)
@@ -97,7 +97,7 @@ struct RealWorldDiffTests {
 
     @Test(
         "the full model holds every event of a real diff, in order",
-        arguments: [RealWorldFixture.redis, .swiftArgumentParser]
+        arguments: [RealWorldFixture.redis, .swiftArgumentParser],
     )
     func fullModelHoldsEveryEvent(fixture: RealWorldFixture) async throws {
         let diffURL = try await RealWorldFixtureStore.localDiffURL(for: fixture)
@@ -109,7 +109,7 @@ struct RealWorldDiffTests {
 
     @Test(
         "the summary and the full model are the same for any chunking",
-        arguments: [RealWorldFixture.redis, .swiftArgumentParser]
+        arguments: [RealWorldFixture.redis, .swiftArgumentParser],
     )
     func chunkInvariance(fixture: RealWorldFixture) async throws {
         let diffURL = try await RealWorldFixtureStore.localDiffURL(for: fixture)

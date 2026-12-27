@@ -55,7 +55,7 @@ enum OracleSweep {
             }
             func count(_ column: ArraySlice<UInt8>) -> Int? { Int(String(decoding: column, as: UTF8.self)) }
             entries.append(
-                GitApply.NumstatEntry(added: count(columns[0]), deleted: count(columns[1]), path: Array(path))
+                GitApply.NumstatEntry(added: count(columns[0]), deleted: count(columns[1]), path: Array(path)),
             )
         }
         return entries
@@ -74,20 +74,25 @@ enum OracleSweep {
     ///   whether it's binary, where git reads the blob and prints `-` for a
     ///   binary one. Git's are counted as text.
     static func comparable(
-        _ files: [DiffSummary.File], _ oracle: [GitApply.NumstatEntry]
+        _ files: [DiffSummary.File],
+        _ oracle: [GitApply.NumstatEntry],
     ) -> (ours: [GitApply.NumstatEntry], oracle: [GitApply.NumstatEntry]) {
         let folded = zip(files.map(\.header), GitApply.numstat(of: files))
             .reduce(into: [(header: FileHeader, entry: GitApply.NumstatEntry)]()) { folded, next in
-                guard let last = folded.last, case .deleted = last.header.change, case .added = next.0.change,
-                      last.entry.path == next.1.path
+                guard
+                    let last = folded.last,
+                    case .deleted = last.header.change,
+                    case .added = next.0.change,
+                    last.entry.path == next.1.path
                 else {
                     folded.append(next)
                     return
                 }
                 let sum = { (one: Int?, other: Int?) in one.flatMap { one in other.map { one + $0 } } }
                 folded[folded.count - 1].entry = GitApply.NumstatEntry(
-                    added: sum(last.entry.added, next.1.added), deleted: sum(last.entry.deleted, next.1.deleted),
-                    path: last.entry.path
+                    added: sum(last.entry.added, next.1.added),
+                    deleted: sum(last.entry.deleted, next.1.deleted),
+                    path: last.entry.path,
                 )
             }
         let oracle = zip(oracle, folded).map { entry, ours in
@@ -103,7 +108,7 @@ enum OracleSweep {
     private static func git(_ arguments: [String], in clone: String) throws -> Data {
         try Subprocess.output(
             of: ["git", "-C", clone] + arguments,
-            environment: ["GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"]
+            environment: ["GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"],
         )
     }
 

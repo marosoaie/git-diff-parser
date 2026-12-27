@@ -5,7 +5,10 @@ extension DiffEventParser {
     /// Feeds `bytes` to a parser in `chunkSize`-byte chunks and returns
     /// the finalized consumer.
     static func collect(
-        _ consumer: Consumer, from bytes: [UInt8], chunkSize: Int = .max, options: ParsingOptions = .init()
+        _ consumer: Consumer,
+        from bytes: [UInt8],
+        chunkSize: Int = .max,
+        options: ParsingOptions = .init(),
     ) -> Consumer {
         collect(consumer, from: bytes, chunkSizes: [chunkSize], options: options)
     }
@@ -13,7 +16,10 @@ extension DiffEventParser {
     /// Feeds `bytes` to a parser in chunks of `chunkSizes`' sizes, cycling
     /// through them, and returns the finalized consumer.
     static func collect(
-        _ consumer: Consumer, from bytes: [UInt8], chunkSizes: [Int], options: ParsingOptions = .init()
+        _ consumer: Consumer,
+        from bytes: [UInt8],
+        chunkSizes: [Int],
+        options: ParsingOptions = .init(),
     ) -> Consumer {
         var parser = DiffEventParser(consumer: consumer, options: options)
         let chunks = sequence(state: (start: 0, turn: 0)) { state -> Range<Int>? in

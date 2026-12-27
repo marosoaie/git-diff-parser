@@ -31,7 +31,10 @@ extension MutationCheck {
     /// Events under a line cap in `chunkSizes`' chunks against the whole
     /// input's.
     static func chunkInvariance(
-        of bytes: [UInt8], _ whole: [EventRecorder.Event], options: ParsingOptions, chunkSizes: [Int]
+        of bytes: [UInt8],
+        _ whole: [EventRecorder.Event],
+        options: ParsingOptions,
+        chunkSizes: [Int],
     ) -> [String] {
         let chunked = DiffEventParser.collect(EventRecorder(), from: bytes, chunkSizes: chunkSizes, options: options)
         return [firstDifference(chunked.events, whole).map {
@@ -53,7 +56,7 @@ extension MutationCheck {
             : results.events
         let replayed = firstDifference(
             results.diff.replayedEvents,
-            modelEvents.filter { if case .damage = $0 { false } else { true } }
+            modelEvents.filter { if case .damage = $0 { false } else { true } },
         ).map { "Diff doesn't replay as the events: \($0)" }
         let files = zip(results.diff.files, results.diff.lineCounts).map { file, counts in
             DiffSummary.File(header: file.header, addedLineCount: counts[0], deletedLineCount: counts[1])

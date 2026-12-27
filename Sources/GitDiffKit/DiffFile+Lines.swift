@@ -48,7 +48,7 @@ extension DiffFile {
                 info: record.info,
                 content: bytes[start..<record.contentEnd],
                 hasNoNewlineAtEnd: record.flags.contains(.hasNoNewlineAtEnd),
-                noNewlineMarkerEndsWithCarriageReturn: record.flags.contains(.noNewlineMarkerEndsWithCarriageReturn)
+                noNewlineMarkerEndsWithCarriageReturn: record.flags.contains(.noNewlineMarkerEndsWithCarriageReturn),
             )
         }
 

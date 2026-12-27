@@ -84,7 +84,9 @@ struct EventRecorder: DiffEventConsumer, Sendable {
 
     /// The events of `bytes`, fed to a parser in `chunkSize`-byte chunks.
     static func events(
-        in bytes: [UInt8], chunkSize: Int = .max, options: ParsingOptions = .init()
+        in bytes: [UInt8],
+        chunkSize: Int = .max,
+        options: ParsingOptions = .init(),
     ) -> [Event] {
         DiffEventParser.collect(EventRecorder(), from: bytes, chunkSize: chunkSize, options: options).events
     }

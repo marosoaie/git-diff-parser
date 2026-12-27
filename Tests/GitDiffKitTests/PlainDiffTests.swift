@@ -15,8 +15,10 @@ struct PlainDiffTests {
             .appendingPathComponent("git-diff-parser-plain-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let files = [
-            "old/mod.txt": "a\nb\n", "new/mod.txt": "a\nB\nc\n",
-            "old/same.txt": "same\n", "new/same.txt": "same\n",
+            "old/mod.txt": "a\nb\n",
+            "new/mod.txt": "a\nB\nc\n",
+            "old/same.txt": "same\n",
+            "new/same.txt": "same\n",
             "old/gone.txt": "gone\nfor\ngood\n",
             "new/sub/added.txt": "new\nfile\n",
         ]
@@ -30,7 +32,7 @@ struct PlainDiffTests {
         let diff = try Subprocess.output(
             of: ["sh", "-c", "diff -ruN old new; test $? -eq 1"],
             in: directory,
-            environment: ["TZ": zone, "LC_ALL": "C"]
+            environment: ["TZ": zone, "LC_ALL": "C"],
         )
         let url = directory.appendingPathComponent("plain.diff")
         try diff.write(to: url)
@@ -55,7 +57,7 @@ struct PlainDiffTests {
     @Test(
         "GNU diff's epoch timestamps make additions and deletions, as git apply --summary reads them",
         .enabled(if: isGNUDiff, "needs GNU diff, which writes the zone git looks for"),
-        arguments: ["UTC0", "TST+8", "TST-5:30"]
+        arguments: ["UTC0", "TST+8", "TST-5:30"],
     )
     func gnuDiffMatchesGitApply(zone: String) throws {
         try Self.withDiff(zone: zone) { url in
@@ -68,7 +70,7 @@ struct PlainDiffTests {
             Oracle.expectEqualLines(GitApply.summary(of: files), summary)
             Oracle.expectEqualEntries(GitApply.numstat(of: files), try GitApply.numstat(forDiffAt: url))
             #expect(
-                ChangedLineNumbers(diff: text).lineNumberSets == ["new/mod.txt": [2, 3], "new/sub/added.txt": [1, 2]]
+                ChangedLineNumbers(diff: text).lineNumberSets == ["new/mod.txt": [2, 3], "new/sub/added.txt": [1, 2]],
             )
         }
     }
@@ -79,7 +81,7 @@ struct PlainDiffTests {
     // the header before the hunks can't copy. Line counts agree regardless.
     @Test(
         "Apple diff's zoneless timestamps aren't the epoch, and line counts match git apply --numstat",
-        .enabled(if: !isGNUDiff)
+        .enabled(if: !isGNUDiff),
     )
     func appleDiff() throws {
         try Self.withDiff(zone: "UTC0") { url in
@@ -89,7 +91,7 @@ struct PlainDiffTests {
             #expect(files.map(\.header.change) == [.modified, .modified, .modified])
             Oracle.expectEqualEntries(GitApply.numstat(of: files), try GitApply.numstat(forDiffAt: url))
             #expect(
-                ChangedLineNumbers(diff: text).lineNumberSets == ["new/mod.txt": [2, 3], "new/sub/added.txt": [1, 2]]
+                ChangedLineNumbers(diff: text).lineNumberSets == ["new/mod.txt": [2, 3], "new/sub/added.txt": [1, 2]],
             )
         }
     }

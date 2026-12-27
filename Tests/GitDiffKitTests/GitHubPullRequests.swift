@@ -80,8 +80,10 @@ enum GitHubPullRequests {
                 let batch = try JSONDecoder().decode(
                     [File].self,
                     from: try await get(
-                        pullRequest, query: "/files?per_page=100&page=\(page)", accept: "application/vnd.github+json"
-                    )
+                        pullRequest,
+                        query: "/files?per_page=100&page=\(page)",
+                        accept: "application/vnd.github+json",
+                    ),
                 )
                 files += batch
                 if batch.count < 100 { break }
@@ -93,7 +95,9 @@ enum GitHubPullRequests {
     /// What `fetch` returns, kept in the fixture cache under the pull
     /// request's repository and number.
     private static func cached(
-        _ pullRequest: String, as pathExtension: String, fetch: () async throws -> Data
+        _ pullRequest: String,
+        as pathExtension: String,
+        fetch: () async throws -> Data,
     ) async throws -> Data {
         let (repository, number) = parts(of: pullRequest)
         let url = RealWorldFixtureStore.cacheDirectory

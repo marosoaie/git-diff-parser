@@ -19,16 +19,20 @@ struct CombinedDiffTests {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             _ = try Subprocess.output(
                 of: ["git", "init", "--quiet", "--initial-branch=main", url.path],
-                environment: Self.environment(date: 0)
+                environment: Self.environment(date: 0),
             )
         }
 
         private static func environment(date: Int) -> [String: String] {
             [
-                "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
-                "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",
-                "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.com",
-                "GIT_AUTHOR_DATE": "@\(date) +0000", "GIT_COMMITTER_DATE": "@\(date) +0000",
+                "GIT_CONFIG_GLOBAL": "/dev/null",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_AUTHOR_NAME": "Test",
+                "GIT_AUTHOR_EMAIL": "test@example.com",
+                "GIT_COMMITTER_NAME": "Test",
+                "GIT_COMMITTER_EMAIL": "test@example.com",
+                "GIT_AUTHOR_DATE": "@\(date) +0000",
+                "GIT_COMMITTER_DATE": "@\(date) +0000",
             ]
         }
 
@@ -38,7 +42,7 @@ struct CombinedDiffTests {
             clock += 1
             return Array(try Subprocess.output(
                 of: ["git", "-C", url.path] + arguments,
-                environment: Self.environment(date: clock)
+                environment: Self.environment(date: clock),
             ))
         }
 
@@ -107,7 +111,7 @@ struct CombinedDiffTests {
             (options: ["-c"], merge: "main~1", parents: 2, path: "merged.txt"),
             (options: ["--cc"], merge: "main", parents: 3, path: "oct.txt"),
             (options: ["-c"], merge: "main", parents: 3, path: "oct.txt"),
-        ]
+        ],
     )
     func skipped(options: [String], merge: String, parents: Int, path: String) throws {
         try Self.withMerges { repository in
@@ -151,7 +155,7 @@ struct CombinedDiffTests {
                 .endFile,
             ])
             #expect(
-                ChangedLineNumbers(diff: String(decoding: diff, as: UTF8.self)).lineNumberSets == ["merged.txt": [2]]
+                ChangedLineNumbers(diff: String(decoding: diff, as: UTF8.self)).lineNumberSets == ["merged.txt": [2]],
             )
         }
     }

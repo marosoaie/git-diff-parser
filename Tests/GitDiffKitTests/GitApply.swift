@@ -62,7 +62,7 @@ enum GitApply {
         return try Subprocess.output(
             of: ["git", "apply"] + options + [url.path],
             in: directory,
-            environment: ["GIT_CEILING_DIRECTORIES": directory.deletingLastPathComponent().path]
+            environment: ["GIT_CEILING_DIRECTORIES": directory.deletingLastPathComponent().path],
         )
     }
 }

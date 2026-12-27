@@ -27,7 +27,7 @@ struct LineSplittingTests {
                 bytes: Array(line.bytes),
                 endsWithCarriageReturn: line.endsWithCarriageReturn,
                 isTruncated: line.isTruncated,
-                isTerminated: line.isTerminated
+                isTerminated: line.isTerminated,
             ))
         }
     }

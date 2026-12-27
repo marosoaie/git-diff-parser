@@ -1,6 +1,6 @@
-@testable import Dangerfile
 import StewardTesting
 import Testing
+@testable import Dangerfile
 
 @Suite("Documented public API")
 struct DocumentedPublicAPITests {
@@ -76,16 +76,16 @@ struct DocumentedPublicAPITests {
                 }
                 public struct Diff {}
 
-                """]
+                """],
         )
         #expect(try await Checks.documentedPublicAPI.evaluate(context) == [
             .warning(
                 "Public `count` has no doc comment (AGENTS.md).",
-                at: Location(path: "Sources/GitDiffKit/Diff.swift", line: 3)
+                at: Location(path: "Sources/GitDiffKit/Diff.swift", line: 3),
             ),
             .warning(
                 "Public `Diff` has no doc comment (AGENTS.md).",
-                at: Location(path: "Sources/GitDiffKit/Diff.swift", line: 5)
+                at: Location(path: "Sources/GitDiffKit/Diff.swift", line: 5),
             ),
         ])
     }
@@ -119,7 +119,7 @@ struct DocumentedPublicAPITests {
                     func render() {}
                 }
 
-                """]
+                """],
         )
         #expect(try await Checks.documentedPublicAPI.evaluate(context).map(\.location?.line) == [3, 6])
     }
@@ -150,7 +150,7 @@ struct DocumentedPublicAPITests {
                     }
                 }
 
-                """]
+                """],
         )
         #expect(try await Checks.documentedPublicAPI.evaluate(context).map(\.location?.line) == [3, 4])
     }

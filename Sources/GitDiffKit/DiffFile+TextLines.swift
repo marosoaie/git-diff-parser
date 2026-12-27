@@ -53,7 +53,8 @@ extension DiffFile {
             let start = bytes.count
             Storage.copy(content, into: &bytes)
             records.append(TextRecord(
-                range: start..<bytes.count, endsWithCarriageReturn: endsWithCarriageReturn
+                range: start..<bytes.count,
+                endsWithCarriageReturn: endsWithCarriageReturn,
             ))
             endIndex += 1
         }

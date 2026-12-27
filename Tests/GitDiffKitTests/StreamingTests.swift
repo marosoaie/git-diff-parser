@@ -8,34 +8,34 @@ struct StreamingTests {
     /// a quoted path, and tricky content lines.
     static let fixture: String = {
         var diff = #"""
-        diff --git a/Sources/App/Foo.swift b/Sources/App/Foo.swift
-        --- a/Sources/App/Foo.swift
-        +++ b/Sources/App/Foo.swift
-        @@ -10,6 +10,7 @@ struct Foo {
-             let a = 1
-        -    let b = 2
-        +    let b = 22
-        +    let c = 3
-             let d = 4
-             tail
-             tail
-             tail
-        diff --git a/Gone.swift b/Gone.swift
-        --- a/Gone.swift
-        +++ /dev/null
-        @@ -1,2 +0,0 @@
-        -bye
-        -bye
-        diff --git "a/sp\303\266cial.swift" "b/sp\303\266cial.swift"
-        --- "a/sp\303\266cial.swift"
-        +++ "b/sp\303\266cial.swift"
-        @@ -1,2 +1,4 @@
-         first
-        +++ plus-prefixed content
-        +@@ not a hunk
-         last
+            diff --git a/Sources/App/Foo.swift b/Sources/App/Foo.swift
+            --- a/Sources/App/Foo.swift
+            +++ b/Sources/App/Foo.swift
+            @@ -10,6 +10,7 @@ struct Foo {
+                 let a = 1
+            -    let b = 2
+            +    let b = 22
+            +    let c = 3
+                 let d = 4
+                 tail
+                 tail
+                 tail
+            diff --git a/Gone.swift b/Gone.swift
+            --- a/Gone.swift
+            +++ /dev/null
+            @@ -1,2 +0,0 @@
+            -bye
+            -bye
+            diff --git "a/sp\303\266cial.swift" "b/sp\303\266cial.swift"
+            --- "a/sp\303\266cial.swift"
+            +++ "b/sp\303\266cial.swift"
+            @@ -1,2 +1,4 @@
+             first
+            +++ plus-prefixed content
+            +@@ not a hunk
+             last
 
-        """#
+            """#
         // A big generated new file so runs collapse into a single range.
         diff += """
             diff --git a/Big.swift b/Big.swift
@@ -64,7 +64,7 @@ struct StreamingTests {
 
     @Test(
         "chunked parsing is byte-for-byte equivalent to whole-string parsing",
-        arguments: [1, 2, 3, 7, 64, 1000, 1 << 20]
+        arguments: [1, 2, 3, 7, 64, 1000, 1 << 20],
     )
     func chunkedEquivalence(chunkSize: Int) {
         let bytes = Array(Self.fixture.utf8)

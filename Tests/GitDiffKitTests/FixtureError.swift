@@ -1,8 +1,8 @@
 import Foundation
+@testable import GitDiffKit
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-@testable import GitDiffKit
 
 struct FixtureError: Error, CustomStringConvertible {
     var description: String

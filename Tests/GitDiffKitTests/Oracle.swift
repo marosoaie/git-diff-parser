@@ -7,7 +7,9 @@ enum Oracle {
     /// Compares line by line, so a failure names the first lines that differ
     /// instead of printing two whole summaries.
     static func expectEqualLines(
-        _ ours: [UInt8], _ oracle: [UInt8], sourceLocation: SourceLocation = #_sourceLocation
+        _ ours: [UInt8],
+        _ oracle: [UInt8],
+        sourceLocation: SourceLocation = #_sourceLocation,
     ) {
         let split = { (bytes: [UInt8]) in
             bytes.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false)
@@ -17,7 +19,9 @@ enum Oracle {
     }
 
     static func expectEqualEntries<Entry: Equatable>(
-        _ ours: [Entry], _ oracle: [Entry], sourceLocation: SourceLocation = #_sourceLocation
+        _ ours: [Entry],
+        _ oracle: [Entry],
+        sourceLocation: SourceLocation = #_sourceLocation,
     ) {
         let firstDifference = zip(ours, oracle).prefix { $0 == $1 }.count
         guard ours.count != oracle.count || firstDifference < ours.count else { return }
@@ -28,7 +32,7 @@ enum Oracle {
             ours \(ours[window.clamped(to: ours.indices)]), \
             git's \(oracle[window.clamped(to: oracle.indices)])
             """,
-            sourceLocation: sourceLocation
+            sourceLocation: sourceLocation,
         )
     }
 }

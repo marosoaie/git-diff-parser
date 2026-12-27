@@ -44,7 +44,7 @@ swift test --package-path Dangerfile   # the PR checks' rules
 Run `scripts/style` before committing and in CI. Use `scripts/style fix` to
 apply formatting and check lint. Run `scripts/test-style` to verify the rules.
 Use SwiftFormat 0.64.8 and SwiftLint 0.65.1. On macOS, install the pinned
-binaries locally with `RUNNER_TEMP="$TMPDIR" GITHUB_PATH=/dev/stdout scripts/install-style-tools`
+binaries locally with `scripts/install-style-tools`
 and prepend the printed directory to PATH. Upgrade the installer, version
 checks and configuration together. Keep formatting separate from logic changes.
 

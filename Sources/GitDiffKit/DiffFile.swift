@@ -21,7 +21,7 @@ public struct DiffFile: Sendable, Equatable, CustomReflectable {
         rawHeader: ArraySlice<UInt8> = [],
         binaryPatchLines: TextLines = [],
         leadingLines: TextLines = [],
-        hunks: Hunks = []
+        hunks: Hunks = [],
     ) {
         self.init(header: header, rawHeader: rawHeader.span)
         // Pack each section into the same storage in wire order.

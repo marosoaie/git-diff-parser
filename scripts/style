@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 case "${1:-check}" in
-    check) options=(--lint) ;;
-    fix) options=() ;;
+    check) options=(--cache ignore --lint) ;;
+    fix) options=(--cache ignore) ;;
     *) echo "Usage: scripts/style [check|fix]" >&2; exit 2 ;;
 esac
 [[ $(swiftformat --version) == 0.64.8 && $(swiftlint version) == 0.65.1 ]] || {
@@ -13,6 +13,6 @@ esac
 }
 
 status=0
-swiftformat Sources Tests Fuzz Dangerfile/Sources Dangerfile/Tests --cache ignore ${options[@]+"${options[@]}"} || status=1
+swiftformat Sources Tests Fuzz Dangerfile/Sources Dangerfile/Tests "${options[@]}" || status=1
 swiftlint lint --quiet --strict --no-cache || status=1
 exit "$status"

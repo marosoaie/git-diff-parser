@@ -59,7 +59,7 @@ extension MalformedInputTests {
         var collector = ChangedLineNumbers.Collector()
         Self.feed([Int.max - 1, Int.max, Int.max, Int.min, Int.min + 1, 0], filePerLine: false, to: &collector)
         #expect(
-            collector.changedLineNumbers.ranges(in: "f") == [Int.min...(Int.min + 1), 0...0, (Int.max - 1)...Int.max]
+            collector.changedLineNumbers.ranges(in: "f") == [Int.min...(Int.min + 1), 0...0, (Int.max - 1)...Int.max],
         )
     }
 

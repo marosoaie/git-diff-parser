@@ -35,13 +35,13 @@ struct DiffEventParserTests {
             oldMode: FileMode(rawValue: 0o100644),
             newMode: FileMode(rawValue: 0o100644),
             oldObjectID: ObjectID(hex: Self.bytes("1234567")[...]),
-            newObjectID: ObjectID(hex: Self.bytes("89abcde")[...])
+            newObjectID: ObjectID(hex: Self.bytes("89abcde")[...]),
         )
         let expected: [Event] = [
             .beginFile(header, rawHeader: Self.bytes(rawHeader)),
             .beginHunk(
                 HunkHeader(oldStart: 1, oldCount: 3, newStart: 1, newCount: 3),
-                heading: Self.bytes(" func main()")
+                heading: Self.bytes(" func main()"),
             ),
             .line(LineInfo(kind: .context, oldNumber: 1, newNumber: 1), content: Self.bytes("one")),
             .line(LineInfo(kind: .deletion, oldNumber: 2, newNumber: nil), content: Self.bytes("two")),
@@ -116,35 +116,42 @@ struct DiffEventParserTests {
         #expect(events.last == .endFile)
     }
 
+    private static let mailPatch = """
+        From 1234 Mon Sep 17 00:00:00 2001
+        Subject: [PATCH] change
+
+        ---
+         f.txt | 2 +-
+        diff --git a/f.txt b/f.txt
+        --- a/f.txt
+        +++ b/f.txt
+        @@ -1 +1 @@
+        -a
+        +b
+        Only in dir: stray
+        diff --git a/g.txt b/g.txt
+        deleted file mode 100644
+        --\u{20}
+        2.45.0
+
+        """
+
     @Test("lines outside any file — before, between, and after — are unrecognized lines")
     func unrecognizedLines() {
-        let diff = """
-            From 1234 Mon Sep 17 00:00:00 2001
-            Subject: [PATCH] change
-
-            ---
-             f.txt | 2 +-
-            diff --git a/f.txt b/f.txt
-            --- a/f.txt
-            +++ b/f.txt
-            @@ -1 +1 @@
-            -a
-            +b
-            Only in dir: stray
-            diff --git a/g.txt b/g.txt
-            deleted file mode 100644
-            --\u{20}
-            2.45.0
-
-            """
-        let events = EventRecorder.events(in: diff)
+        let events = EventRecorder.events(in: Self.mailPatch)
         let unrecognized = events.compactMap { event -> String? in
             guard case let .unrecognizedLine(content, false) = event else { return nil }
             return String(decoding: content, as: UTF8.self)
         }
         #expect(unrecognized == [
-            "From 1234 Mon Sep 17 00:00:00 2001", "Subject: [PATCH] change", "", "---", " f.txt | 2 +-",
-            "Only in dir: stray", "-- ", "2.45.0",
+            "From 1234 Mon Sep 17 00:00:00 2001",
+            "Subject: [PATCH] change",
+            "",
+            "---",
+            " f.txt | 2 +-",
+            "Only in dir: stray",
+            "-- ",
+            "2.45.0",
         ])
         #expect(EventRecorder.damage(in: events).isEmpty)
         let shape = events.map { event -> String in
@@ -160,7 +167,21 @@ struct DiffEventParserTests {
         // A file stays open until the next one starts or input ends, so
         // lines after its hunks arrive before its endFile.
         #expect(shape == [
-            "?", "?", "?", "?", "?", "begin", "hunk", "line", "line", "?", "end", "begin", "?", "?", "end",
+            "?",
+            "?",
+            "?",
+            "?",
+            "?",
+            "begin",
+            "hunk",
+            "line",
+            "line",
+            "?",
+            "end",
+            "begin",
+            "?",
+            "?",
+            "end",
         ])
     }
 
@@ -178,17 +199,17 @@ struct DiffEventParserTests {
         #expect(heading == Self.bytes("  two  spaces\t"))
         #expect(events[2] == .line(
             LineInfo(kind: .deletion, oldNumber: 1, newNumber: nil, endsWithCarriageReturn: true),
-            content: Self.bytes("a")
+            content: Self.bytes("a"),
         ))
         #expect(events[3] == .line(
             LineInfo(kind: .addition, oldNumber: nil, newNumber: 1, endsWithCarriageReturn: true),
-            content: Self.bytes("b")
+            content: Self.bytes("b"),
         ))
     }
 
     @Test(
         "carriage-return and truncation flags at the line cap are the same for every chunk size",
-        arguments: [1, 2, 3, 5, 7, 8, 9, 13]
+        arguments: [1, 2, 3, 5, 7, 8, 9, 13],
     )
     func flagsAtTheCap(chunkSize: Int) {
         // Lines of 15, 16, and 17 bytes, marker included, around a cap of 16
@@ -210,7 +231,7 @@ struct DiffEventParserTests {
                 oldNumber: nil,
                 newNumber: number,
                 endsWithCarriageReturn: number.isMultiple(of: 2),
-                isTruncated: number > 4
+                isTruncated: number > 4,
             )
         }
         #expect(observed == expected)
@@ -295,15 +316,26 @@ extension DiffEventParserTests {
             }
         }
         #expect(shape == [
-            "begin", "hunk", "context", "deletion", "\\", "addition", "\\", "end",
-            "begin", "hunk", "deletion", "addition", "end",
+            "begin",
+            "hunk",
+            "context",
+            "deletion",
+            "\\",
+            "addition",
+            "\\",
+            "end",
+            "begin",
+            "hunk",
+            "deletion",
+            "addition",
+            "end",
         ])
     }
 
     @Test(
         "the whole event stream is the same for any chunking",
         .enabled(if: ProcessInfo.processInfo.environment["GIT_DIFF_PARSER_SKIP_NETWORK_TESTS"] == nil),
-        arguments: [RealWorldFixture.redis, .swiftArgumentParser]
+        arguments: [RealWorldFixture.redis, .swiftArgumentParser],
     )
     func chunkInvariance(fixture: RealWorldFixture) async throws {
         let diffURL = try await RealWorldFixtureStore.localDiffURL(for: fixture)

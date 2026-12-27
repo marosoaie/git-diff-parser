@@ -52,10 +52,11 @@ extension DiffEventParser {
     /// parameter, and an `m` that stays is one, so no byte is scanned twice.
     private static func colourCodeStart(endingAt bytes: [UInt8]) -> Int? {
         let parameters = UInt8(ascii: "0")...UInt8(ascii: ";")
-        guard let bracket = bytes.dropLast().lastIndex(where: { !parameters.contains($0) }),
-              bracket > 0,
-              bytes[bracket] == UInt8(ascii: "["),
-              bytes[bracket - 1] == DiffSyntax.escape
+        guard
+            let bracket = bytes.dropLast().lastIndex(where: { !parameters.contains($0) }),
+            bracket > 0,
+            bytes[bracket] == UInt8(ascii: "["),
+            bytes[bracket - 1] == DiffSyntax.escape
         else { return nil }
         return bracket - 1
     }

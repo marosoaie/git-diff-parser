@@ -61,9 +61,10 @@ extension DiffEventParser {
     private mutating func appendToHeader(_ line: RawLine) {
         guard let block = header, !block.isAbandoned else { return }
         let size = line.bytes.count + (line.endsWithCarriageReturn ? 1 : 0) + (line.isTerminated ? 1 : 0)
-        guard !line.isTruncated,
-              block.lineCount < DiffSyntax.maximumHeaderLines,
-              rawHeader.count + size <= DiffSyntax.maximumHeaderBytes
+        guard
+            !line.isTruncated,
+            block.lineCount < DiffSyntax.maximumHeaderLines,
+            rawHeader.count + size <= DiffSyntax.maximumHeaderBytes
         else {
             report(.headerTooLarge, file: block.parser.header(isBinary: false, parents: 0))
             header?.isAbandoned = true

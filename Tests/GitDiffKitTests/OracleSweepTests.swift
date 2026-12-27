@@ -15,7 +15,8 @@ import Testing
 struct OracleSweepTests {
     @Test(
         "every commit's per-file counts match git show --numstat, and its model renders back",
-        arguments: OracleSweep.clones ?? [], OracleSweep.shards
+        arguments: OracleSweep.clones ?? [],
+        OracleSweep.shards,
     )
     func matchesGitShow(clone: String, shard: Int) throws {
         let commits = try OracleSweep.commits(in: clone).enumerated()
@@ -43,7 +44,8 @@ struct OracleSweepTests {
             largest = max(largest, bytes.count)
         }
         #expect(
-            mismatches.isEmpty, "\(mismatches.count) of \(commits.count) commits disagree: \(mismatches.prefix(20))"
+            mismatches.isEmpty,
+            "\(mismatches.count) of \(commits.count) commits disagree: \(mismatches.prefix(20))",
         )
         let counts = tally.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
         print("""

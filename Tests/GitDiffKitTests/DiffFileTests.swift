@@ -8,16 +8,23 @@ struct DiffFileTests {
     private static func bytes(_ string: String) -> ArraySlice<UInt8> { Array(string.utf8)[...] }
 
     private static let header = FileHeader(
-        format: .git, change: .modified, oldPath: DiffPath(Array("f.txt".utf8)), newPath: DiffPath(Array("f.txt".utf8))
+        format: .git,
+        change: .modified,
+        oldPath: DiffPath(Array("f.txt".utf8)),
+        newPath: DiffPath(Array("f.txt".utf8)),
     )
 
     private static func line(
-        _ kind: LineInfo.Kind, _ old: Int?, _ new: Int?, _ content: String, noNewline: Bool = false
+        _ kind: LineInfo.Kind,
+        _ old: Int?,
+        _ new: Int?,
+        _ content: String,
+        noNewline: Bool = false,
     ) -> DiffLine {
         DiffLine(
             info: LineInfo(kind: kind, oldNumber: old, newNumber: new),
             content: bytes(content),
-            hasNoNewlineAtEnd: noNewline
+            hasNoNewlineAtEnd: noNewline,
         )
     }
 
@@ -33,13 +40,13 @@ struct DiffFileTests {
                 trailingLines: [
                     DiffTextLine(content: bytes("-- "), endsWithCarriageReturn: true),
                     DiffTextLine(content: bytes("2.50.0")),
-                ]
+                ],
             ),
             DiffHunk(
                 header: HunkHeader(oldStart: 9, oldCount: 1, newStart: 9, newCount: 1),
-                lines: [line(.deletion, 9, nil, "nine"), line(.addition, nil, 9, "NINE", noNewline: true)]
+                lines: [line(.deletion, 9, nil, "nine"), line(.addition, nil, 9, "NINE", noNewline: true)],
             ),
-        ]
+        ],
     )
 
     @Test("a file built from parts reads them back through its collections")
@@ -76,7 +83,7 @@ struct DiffFileTests {
             header: Self.header,
             rawHeader: Array(Self.file.rawHeader)[...],
             leadingLines: DiffFile.TextLines(Array(Self.file.leadingLines)),
-            hunks: hunks
+            hunks: hunks,
         )
         #expect(rebuilt == Self.file)
 
@@ -102,7 +109,11 @@ struct DiffFileTests {
             LineInfo(kind: .addition, oldNumber: nil, newNumber: Int.max, endsWithCarriageReturn: true),
             LineInfo(kind: .deletion, oldNumber: Int.min, newNumber: nil, isTruncated: true),
             LineInfo(
-                kind: .context, oldNumber: -1, newNumber: 1 << 48, endsWithCarriageReturn: true, isTruncated: true
+                kind: .context,
+                oldNumber: -1,
+                newNumber: 1 << 48,
+                endsWithCarriageReturn: true,
+                isTruncated: true,
             ),
             LineInfo(kind: .addition, oldNumber: nil, newNumber: nil),
             LineInfo(kind: .context, oldNumber: 2, newNumber: 3, endsWithCarriageReturn: true, hasNoMarker: true),
@@ -111,8 +122,10 @@ struct DiffFileTests {
         #expect(lines.map(\.info) == infos)
         let markers = [(false, false), (true, false), (true, true), (false, true)].map { marker, carriageReturn in
             DiffLine(
-                info: infos[0], content: [],
-                hasNoNewlineAtEnd: marker, noNewlineMarkerEndsWithCarriageReturn: carriageReturn
+                info: infos[0],
+                content: [],
+                hasNoNewlineAtEnd: marker,
+                noNewlineMarkerEndsWithCarriageReturn: carriageReturn,
             )
         }
         #expect(Array(DiffFile.Lines(markers)) == markers)

@@ -46,7 +46,7 @@ extension ByteLineConsumer {
             bytes: logical.prefix(maximumLength),
             endsWithCarriageReturn: endsWithCarriageReturn,
             isTruncated: logical.count > maximumLength,
-            isTerminated: true
+            isTerminated: true,
         )
     }
 
@@ -77,7 +77,7 @@ extension ByteLineConsumer {
             bytes: bytes,
             endsWithCarriageReturn: endsWithCarriageReturn,
             isTruncated: isTruncated,
-            isTerminated: isTerminated
+            isTerminated: isTerminated,
         ))
         line.removeAll(keepingCapacity: true)
         swap(&line, &carry.bytes)

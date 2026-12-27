@@ -34,7 +34,7 @@ extension DiffFile {
                 header: header,
                 heading: start..<textBytes.count,
                 firstLine: lines.count,
-                firstTrailingLine: unrecognizedLines.count
+                firstTrailingLine: unrecognizedLines.count,
             ))
         }
 

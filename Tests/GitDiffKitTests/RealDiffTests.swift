@@ -12,7 +12,9 @@ import Testing
 struct RealDiffTests {
     static func loadFixture() throws -> String {
         let url = try #require(Bundle.module.url(
-            forResource: "swift-pr-70000", withExtension: "diff", subdirectory: "Fixtures"
+            forResource: "swift-pr-70000",
+            withExtension: "diff",
+            subdirectory: "Fixtures",
         ))
         return try String(contentsOf: url, encoding: .utf8)
     }

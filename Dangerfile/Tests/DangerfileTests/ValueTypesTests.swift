@@ -1,6 +1,6 @@
-@testable import Dangerfile
 import StewardTesting
 import Testing
+@testable import Dangerfile
 
 @Suite("Value types")
 struct ValueTypesTests {
@@ -48,7 +48,7 @@ struct ValueTypesTests {
                 struct Diff {}
                 struct Hunk {}
 
-                """]
+                """],
         )
         #expect(try await Checks.valueTypes.evaluate(context).isEmpty)
     }
