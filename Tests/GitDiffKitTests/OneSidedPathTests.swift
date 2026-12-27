@@ -5,7 +5,11 @@ import Testing
 @Suite("One-sided git paths")
 struct OneSidedPathTests {
     @Test("additions and deletions keep literal prefix directories", arguments: [
-        ("", ""), ("a/", "b/"), ("c/", "i/"), ("i/", "w/"), ("w/", "o/"),
+        ("", ""),
+        ("a/", "b/"),
+        ("c/", "i/"),
+        ("i/", "w/"),
+        ("w/", "o/"),
     ])
     func oneSidedPaths(old: String, new: String) throws {
         let directories = ["a", "b", "c", "i", "o", "w"]
@@ -57,7 +61,8 @@ struct OneSidedPathTests {
     }
 
     @Test("spaces and quoted bytes survive one-sided headers even one byte at a time", arguments: [
-        ("a/New File", "a/New File"), (#""b/caf\303\251""#, "b/café"),
+        ("a/New File", "a/New File"),
+        (#""b/caf\303\251""#, "b/café"),
     ])
     func unusualNames(encoded: String, decoded: String) {
         let diff = """
