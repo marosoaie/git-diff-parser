@@ -3,7 +3,7 @@
 ## At a glance
 
 All 137,159 commits across nine repositories matched Git after accounting
-for type changes and binary files. All 106 pull requests across 23
+for type changes and content-free binary files. All 106 pull requests across 23
 repositories matched GitHub's per-file counts. See the [case list](../Tests/GitDiffKitTests/GitHubPullRequests.swift).
 
 ## Environment
@@ -16,7 +16,7 @@ Git 2.54.0. These figures describe a sample, not a guarantee for all diffs.
 [Run the local sweep](../INTERNALS.md#every-commit-of-local-clones)
 to compare per-file counts with Git and check byte-for-byte rendering.
 The recipe includes the nine pinned revisions and explains the treatment
-of type changes and binary files.
+of type changes and content-free binary files.
 
 ## Real pull requests against GitHub
 
@@ -27,8 +27,9 @@ for a separate check against the REST API, subject to its size limits.
 
 The sample matched Git with mnemonic prefixes, histogram diffs, copy
 detection, `--relative=Sources` and `diff.noprefix`. With `--relative=Sources`,
-paths are relative to `Sources`. Without prefixes, a real directory
-named `a` or `b` can be ambiguous.
+paths are relative to `Sources`. The sample kept the first directory
+with `diff.noprefix`. See the [prefix heuristic](../Sources/GitDiffKit/FileHeaderParser.swift)
+for ambiguous prefix letters.
 
 ### A1: coloured diffs
 
@@ -45,8 +46,10 @@ See the [build matrix](../.github/workflows/ci.yml) and
 
 Tests passed on macOS with Swift 6.2.0 and on RHEL 9 with `diffutils`
 installed for the plain diff test. The library built with Swift 6.2.4 for Windows, WASI and static Linux.
-On Windows, 158 tests passed and 25 failed in test support and path
-handling (`/usr/bin/env` and `/` separators). The WASI SDK lacked Foundation APIs used by the tests and
+On Windows the tests built and 158 passed. All 25 failures were in
+test support (invoking commands through `/usr/bin/env`) and the
+documentation check (assuming `/` separators).
+The WASI SDK lacked Foundation APIs used by the tests and
 the static Linux SDK lacked swift-testing. Neither built the test suite.
 
 ## A cold read
