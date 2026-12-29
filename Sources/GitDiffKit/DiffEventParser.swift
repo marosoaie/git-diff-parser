@@ -72,17 +72,25 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
 
     /// Feeds the next chunk of the diff; it may end mid-line.
     public mutating func consume(_ chunk: ArraySlice<UInt8>) {
+        let lastLine = lineNumber
         consumeChunk(chunk)
+        // Lines held back outlive the chunk. Without a new line they're
+        // copies already, and copying them for each byte would add up.
+        if lineNumber != lastLine {
+            pendingOldSide?.detach()
+            hunk.heldPair?.oldSide.detach()
+            hunk.heldPair?.newSide?.detach()
+        }
     }
 
     /// Feeds the next chunk of the diff; it may end mid-line.
     public mutating func consume(_ chunk: [UInt8]) {
-        consumeChunk(chunk[...])
+        consume(chunk[...])
     }
 
     /// Feeds the next chunk of the diff as UTF-8 text; it may end mid-line.
     public mutating func consume(_ text: String) {
-        consumeChunk(Array(text.utf8)[...])
+        consume(Array(text.utf8)[...])
     }
 
     /// Flushes an unterminated final line, ends the open hunk and file, and
@@ -90,7 +98,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     public mutating func finalize() -> Consumer {
         let endsMidLine = carry.isPending
         flushPartialLine()
-        if let pair = hunk.heldPair {
+        if let pair = hunk.heldPair.take() {
             takeAsContent(pair)
         }
         // Damage found from here on is reported one past the last line.
@@ -157,7 +165,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         if bytes.starts(with: DiffSyntax.oldSidePrefix), !file.isCombined {
             // A plain diff's file starts at a `---`/`+++` pair, as in
             // `git apply`; a combined file's hunks could fake one.
-            pendingOldSide = line.detached
+            pendingOldSide = line
         } else if bytes.starts(with: DiffSyntax.hunkPrefix) {
             beginHunk(line)
         } else if bytes.starts(with: DiffSyntax.noNewlinePrefix), takeNoNewlineMarker(line) {

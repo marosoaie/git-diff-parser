@@ -116,14 +116,48 @@ extension MalformedInputTests {
         }
     }
 
+    @Test("a hunk header ends the hunk even if only the file before it, not the next one, is coloured")
+    func hunkHeaderReadAsColoured() {
+        let diff = Diff(diff: """
+            \u{1B}[m--- a/x
+            +++ b/x
+            @@ -1 +0,0 @@
+            --- a/y
+            +++ b/y
+            @@ \u{1B}[m-0,0 +1 @@
+            +z
+
+            """)
+        // The second file isn't coloured, so its hunk header is damaged.
+        #expect(Self.reasons(in: diff) == [.hunkCutShort, .malformedHunkHeader])
+        #expect(diff.files.map { $0.header.newPath?.string } == ["x", "y"])
+        #expect(diff.files.allSatisfy { $0.lines.isEmpty })
+    }
+
+    @Test("looking at the line after a coloured deletion and addition doesn't colour the file it starts")
+    func lookingAheadKeepsCodes() {
+        let next = "--- a/y\t\u{1B}[m\n+++ b/y\n@@ -0,0 +1 @@\n+red\u{1B}[m\n"
+        let diff = Diff(diff: "--- a/x\n+++ b/x\n@@ -1 +1 @@\n\u{1B}[m--- old\n+++ new\n" + next)
+        #expect(diff.damage.isEmpty)
+        #expect(diff.files.last == Diff(diff: next).files.first)
+    }
+
+    @Test("a last line cut to its colour codes by the line cap still counts as a line")
+    func cutLastLineOfCodes() {
+        let text = "--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n one\n" + String(repeating: "\u{1B}[m", count: 5) + "+z"
+        let events = EventRecorder.events(in: Array(text.utf8), options: ParsingOptions(maximumLineLength: 15))
+        #expect(EventRecorder.damage(in: events).map(\.lineNumber) == [6])
+    }
+
     @Test(
         "damage at the end of the input keeps its line when only colour codes follow the last newline",
-        arguments: ["", "--- old\n", "--- old\n+++ surplus\n"],
+        arguments: ["", "--- old\n", "--- old\n+++ new\n"],
     )
     func trailingCodesAfterCutShortHunk(end: String) {
-        let text = "--- a/x\n+++ b/x\n@@ -1,3 +0,0 @@\n-gone\n" + end
+        let text = "--- a/x\n+++ b/x\n@@ -1,3 +0,1 @@\n-gone\n" + end
         let plain = Diff(diff: text)
         #expect(Self.reasons(in: plain) == [.hunkCutShort])
+        #expect(plain.damage.first?.lineNumber == text.split(separator: "\n").count + 1)
         #expect(Diff(diff: text + "\u{1B}[m") == plain)
     }
 

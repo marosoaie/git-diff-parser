@@ -102,16 +102,6 @@ extension MutationCheck {
         return nil
     }
 
-    /// How many lines right before line `index` (0-based) the clean parse
-    /// still held back there: a hunk's `--- ` line, and a `+++ ` line after
-    /// it, send nothing until the line after them. A header's lines send
-    /// nothing yet either, but the event after them isn't a `line`.
-    func heldLineCount(beforeLine index: Int) -> Int {
-        let sent = cleanEvents.eventsBeforeLine
-        guard sent[index] < cleanEvents.events.count, case .line = cleanEvents.events[sent[index]] else { return 0 }
-        return sent[..<index].reversed().prefix { $0 == sent[index] }.count
-    }
-
     /// Damage is reported between the first changed line and the next
     /// intact `diff ` line, or one past the end. It can also be on a line
     /// held back before the edit, which decides what that line is.
@@ -123,7 +113,7 @@ extension MutationCheck {
     ) -> String? {
         let newline = DiffWindow.newline
         let firstChanged = window.lineIndex(startingAt: footprint.lines.lowerBound)
-        let firstLine = firstChanged + 1 - heldLineCount(beforeLine: firstChanged)
+        let firstLine = firstChanged + 1 - cleanEvents.heldLinesBeforeLine[firstChanged]
         let lineCount = bytes.count { $0 == newline } + (bytes.last.map { $0 != newline } == true ? 1 : 0)
         let lastLine = footprint.files.upperBound < window.fileCount
             ? window.lineIndex(startingAt: window.fileStarts[footprint.files.upperBound]) + 1 + addedLines

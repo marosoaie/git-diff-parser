@@ -72,12 +72,13 @@ struct MutationTests {
         diff --git a/query.sql b/query.sql
         --- a/query.sql
         +++ b/query.sql
-        @@ -1,3 +1,3 @@
+        @@ -1,4 +1,3 @@
         --- old comment
+        --- older comment
         +++ new comment
          @@ -5 +5 @@
          select 1
-        @@ -9,3 +9,2 @@
+        @@ -10,3 +9,2 @@
         --- another
         -select 2
         +++ kept
@@ -97,12 +98,11 @@ struct MutationTests {
         let window = DiffWindow(Array(Self.headerLikeContent.utf8))
         let check = try MutationCheck.make(window).get()
         // Without its space, the `@@` line follows a header pair.
-        let edited = window.lines[6].lowerBound
+        let edited = window.lines[7].lowerBound
         let mutation = Mutation(kind: .bytesDeleted, range: edited..<(edited + 1), replacement: [])
         var generator = SplitMix64(seed: 0)
-        #expect(DiffSummary(diff: mutation.applied(to: window.bytes)).damage.first?.lineNumber == 5)
+        #expect(DiffSummary(diff: mutation.applied(to: window.bytes)).damage.first?.lineNumber == 6)
         #expect(check.failures(of: mutation, using: &generator) == [])
-        #expect((0...8).map(check.heldLineCount(beforeLine:)) == [0, 0, 0, 0, 0, 1, 2, 0, 0])
     }
 
     @Test("mutations of the corpus keep damage local and don't depend on chunking")

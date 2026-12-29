@@ -8,17 +8,12 @@ extension DiffEventParser {
             return settleHeldPair(before: line)
         }
         let plain = removingColour(from: line)
-        guard plain.isTerminated || !plain.bytes.isEmpty || plain.endsWithCarriageReturn else {
+        guard plain.isTerminated || plain.isTruncated || !plain.bytes.isEmpty || plain.endsWithCarriageReturn else {
             endsWithColourCodesAlone = true
             lineNumber -= 1
             return
         }
         dispatch(plain)
-    }
-
-    /// `line` as a file that is coloured, or isn't, reads it.
-    mutating func removingColour(from line: RawLine, inColouredFile: Bool) -> RawLine {
-        line.bytes.first == DiffSyntax.escape || inColouredFile ? removingColour(from: line) : line
     }
 
     /// `line` without git's colour codes, so a coloured diff parses as a
