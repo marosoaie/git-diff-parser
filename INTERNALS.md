@@ -87,7 +87,8 @@ line after it. A `@@` line there can't be content, so the pair starts a
 file, unless it's exactly what the hunk still lacks: that hunk is
 complete, as `git apply` reads it. The counts of a hunk with a damaged
 line, or with lines on both sides of a file that git takes as new or
-deleted, don't show that.
+deleted, don't show that. (`git apply` also rejects a no-newline marker
+under 12 bytes; the parser takes any, so it's not a damaged line.)
 
 Combined diffs (`diff --cc`/`--combined`) are recognized and skipped: each
 file gets `beginFile` with format `.combined(parents:)` and `endFile`, while

@@ -83,6 +83,14 @@ extension MalformedInputTests {
         #expect(diff.files.last == Diff(diff: Self.nextFile).files.first)
     }
 
+    @Test("damage in one hunk doesn't keep the next file's header from completing a later hunk")
+    func plainFileAfterHunkAfterDamagedHunk() {
+        let hunks = "@@ -1 +1 @@\njunk\n@@ -5,2 +5,2 @@\n five\n"
+        let diff = Diff(diff: "--- a/one.txt\n+++ b/one.txt\n" + hunks + Self.nextFile)
+        #expect(Self.reasons(in: diff) == [.missingLineMarker])
+        #expect(diff.files.count == 1)
+    }
+
     @Test(
         "the next file's header completes a hunk of a new or deleted file only if git apply takes the hunk",
         arguments: [
@@ -194,6 +202,14 @@ extension MalformedInputTests {
         let plain = Diff(diff: text)
         #expect(plain.damage.map(\.lineNumber) == [5])
         #expect(Diff(diff: text + "\u{1B}[m") == plain)
+    }
+
+    @Test("a no-newline marker after a held line that ended the hunk early is misplaced")
+    func markerAfterSurplusHeldLine() {
+        let hunk = "@@ -1,2 +0,0 @@\n--- old\n+++ surplus\n\\ No newline at end of file\n"
+        let diff = Diff(diff: "--- a/x\n+++ b/x\n" + hunk)
+        #expect(Self.reasons(in: diff) == [.hunkCutShort, .misplacedNoNewlineMarker])
+        #expect(diff.damage.map(\.lineNumber) == [5, 6])
     }
 
     @Test("a line held back to see what follows it doesn't keep its whole chunk in memory")
