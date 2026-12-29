@@ -8,7 +8,7 @@ import Testing
 ///
 /// Off by default. `GIT_DIFF_PARSER_SWEEP_CLONES` lists the clones,
 /// separated by colons, and `GIT_DIFF_PARSER_SWEEP_MAX_COMMITS` caps each
-/// at its newest commits; docs/validation.md names the clones last swept
+/// at its newest commits; INTERNALS.md names the clones last swept
 /// and how to make them. Each clone's commits are split across
 /// `OracleSweep.shards`, and every case prints what its commits held.
 @Suite("git show --numstat sweep over local clones", .enabled(if: OracleSweep.clones != nil))

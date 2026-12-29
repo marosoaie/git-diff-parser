@@ -137,8 +137,8 @@ swift-argument-parser diffs, every file's line counts match
 model renders each diff back to its input byte for byte. Opt-in suites
 did the same for every commit of nine public repositories (137,159
 commits, against `git show --numstat`) and for 106 GitHub pull requests
-(against GitHub's own counts); [docs/validation.md](docs/validation.md)
-records those runs.
+(against GitHub's own counts); [the oracle recipes](INTERNALS.md#running-the-oracles)
+explain the comparisons and their limits.
 
 ## Requirements
 
@@ -149,8 +149,8 @@ records those runs.
   `Span`; or Linux. CI tests macOS, Ubuntu 24.04 on x86_64 and arm64,
   and Ubuntu 22.04, and builds for the other Apple platforms; the tests
   have also passed on RHEL 9. The library builds for Windows,
-  WebAssembly (WASI), and the static Linux SDK, but its tests don't run
-  there yet.
+  WebAssembly (WASI), and the static Linux SDK, but test coverage differs.
+  See [platform limits](docs/validation.md#platforms-tried-once).
 - No dependencies.
 
 ## Documentation

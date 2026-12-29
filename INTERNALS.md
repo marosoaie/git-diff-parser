@@ -202,8 +202,7 @@ its array's growth slack: 0.39 s, 381 MB.
 - **Opt-in oracles** — two suites that run only when asked: one checks
   every commit of local clones against `git show --numstat`, the other
   real GitHub pull requests against GitHub's per-file counts.
-  [docs/validation.md](docs/validation.md) says how to run them and
-  records the last runs.
+  See [Running the oracles](#running-the-oracles) for both recipes.
 
 Set `GIT_DIFF_PARSER_SKIP_NETWORK_TESTS=1` to skip the real-world suite
 (e.g. in offline environments). Tests pass under both `swift test` and
@@ -219,3 +218,86 @@ kept warning-free. Swift 6.2.3 brought `@nonexhaustive`, so it sits in
 enum without it. Model types are `Sendable`. The library never throws on
 malformed input — damage stays contained to the malformed file (truncated
 hunks recover at the next file header).
+
+## Running the oracles
+
+## Every commit of local clones
+
+`OracleSweepTests`, off unless `GIT_DIFF_PARSER_SWEEP_CLONES` lists clones
+(separated by colons). For every commit reachable from each clone's
+`HEAD` it compares the summary of `git show`'s output with
+`git show --numstat`, file by file, merges against their first parent and
+with copy detection on (`--diff-merges=first-parent --find-copies`). It
+also requires that neither the summary nor the full model reports damage
+and that the full model renders `git show`'s output back byte for byte.
+Git's configuration is shut out (`GIT_CONFIG_GLOBAL=/dev/null`,
+`GIT_CONFIG_NOSYSTEM=1`). Each clone's commits are split across one test
+case per core.
+
+The clones were picked for what the committed fixtures lack, and the
+sweep counts what it saw, so the table says what each one exercised:
+
+| Repository | Branch and head swept | Commits | Dates | Most of what it adds |
+|---|---|---|---|---|
+| [git/git](https://github.com/git/git) | `master` 37b3475fb530 | 82,605 | 2005-04 to 2026-10 | 4,653 renames, 288 copies, 599 symlinks, 328 mode changes; a 17.7 MB commit |
+| [obsproject/obs-studio](https://github.com/obsproject/obs-studio) | `master` 2735cc48ce60 | 15,816 | 2013-09 to 2026-10 | 480 submodule changes, 746 binary files |
+| [vitejs/vite](https://github.com/vitejs/vite) | `main` cce559ab158c | 9,846 | 2020-04 to 2026-10 | A monorepo's lockfile and renames (1,480); 21 quoted paths |
+| [ReactiveCocoa/ReactiveCocoa](https://github.com/ReactiveCocoa/ReactiveCocoa) | `master` f2d9bd56ae9f | 8,662 | 2012-03 to 2024-05 | 777 submodule changes, 3,312 renames, Xcode projects |
+| [lodash/lodash](https://github.com/lodash/lodash) | `main` 2b5e6f7399a7 | 7,710 | 2009-10 to 2026-09 | Generated builds (to 2.4 MB a commit), 26,746 CRLF lines, 133 mode changes |
+| [CyC2018/CS-Notes](https://github.com/CyC2018/CS-Notes) | `master` b07e0972aff9 | 4,274 | 2018-02 to 2026-10 | 19,396 quoted (non-ASCII) paths, 24,606 binary files, 472,227 CRLF and 27,892 non-UTF-8 lines |
+| [sharkdp/bat](https://github.com/sharkdp/bat) | `master` a9aa73d21545 | 4,062 | 2018-04 to 2026-10 | 522 submodule changes, and the sweep's only 2 paths that aren't UTF-8 |
+| [axios/axios](https://github.com/axios/axios) | `v1.x` 8f4ed5691168 | 2,257 | 2014-08 to 2026-10 | Lockfiles and built bundles (to 2.7 MB a commit) |
+| [JamesNK/Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) | `master` 52fa3aef1f2c | 1,927 | 2007-09 to 2026-09 | 361,137 CRLF lines, 336 binary files |
+
+Two differences are git's, not the text's, and the test makes them
+comparable rather than counting them as mismatches;
+`git apply --numstat`, which reads only the text as GitDiffKit does,
+agrees with GitDiffKit on both:
+
+- **A type change** (a file replaced by a symlink, say) is two patches
+  in the diff, a deletion and a creation of the same path, but one line
+  in `git show --numstat`. The test folds the two into one. Seen in
+  git.git (the `RelNotes` symlink, 2efbb7f5218d and three more) and vite
+  (a0c950e30945).
+- **A content-free binary file**, a pure rename, copy or mode change of
+  one, has no content in the diff, so the text can't say it is binary;
+  `git show` reads the blob and prints `-`, and the test counts git's
+  `-` as zero there. Seen in lodash (53326bef33f9, bda869ea54d5) and a
+  100% copy in ReactiveCocoa.
+
+To sweep a particular revision, use a fresh bare clone for each repository.
+For example, to check Git alone, run the following in the package root.
+
+```sh
+C=$(mktemp -d)
+git clone --bare --single-branch --branch master https://github.com/git/git.git "$C/git.git"
+git -C "$C/git.git" update-ref refs/heads/master 37b3475fb530c14109211faca33716a173db61ed
+GIT_DIFF_PARSER_SWEEP_CLONES="$C/git.git" swift test --filter OracleSweepTests
+```
+
+Repeat with each branch and revision above and list the clones separated
+by colons to reproduce the nine-repository sweep.
+
+## Real pull requests against GitHub
+
+`GitHubPullRequestTests`, off unless `GIT_DIFF_PARSER_GITHUB_ORACLE` is
+set. For each listed pull request it compares GitHub's file list
+(`GET /repos/{owner}/{repo}/pulls/{number}/files`, additions and
+deletions per path) with the summary of the diff GitHub serves for it
+(`GET /repos/{owner}/{repo}/pulls/{number}` with
+`Accept: application/vnd.github.diff`), and requires no damage and a
+byte-for-byte round trip of the full model. Both responses are cached
+under the fixture cache in `github-pull-requests/`, as a merged pull
+request's diff doesn't change; cases run one at a time, as GitHub asks of
+API clients.
+
+Set `GITHUB_TOKEN` to raise the API rate limit, then run
+
+```sh
+GIT_DIFF_PARSER_GITHUB_ORACLE=1 swift test --filter GitHubPullRequestTests
+```
+
+GitHub has refused large diffs with HTTP 406, including requests above
+300 files and some above 20,000 lines. These are observations, not strict
+line limits. The files endpoint lists at most 3,000 files. It may omit
+large patches while retaining counts. Binary files count as zero.
