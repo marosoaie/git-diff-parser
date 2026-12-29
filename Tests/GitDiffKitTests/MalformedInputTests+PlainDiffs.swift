@@ -134,6 +134,36 @@ extension MalformedInputTests {
         #expect(diff.files.allSatisfy { $0.lines.isEmpty })
     }
 
+    @Test(
+        "a plain file keeps the codes in its path after a coloured file",
+        arguments: ["@@ -1 +1 @@\n-a\n+b\n", "@@ -1,3 +1,3 @@\n"],
+    )
+    func codesInPathAfterColouredFile(hunk: String) {
+        let next = "--- a/lo\u{1B}[mg\n+++ b/lo\u{1B}[mg\n@@ -0,0 +1 @@\n+red\u{1B}[m\n"
+        let diff = Diff(diff: "\u{1B}[m--- a/x\n+++ b/x\n" + hunk + next)
+        #expect(diff.files.count == 2)
+        #expect(diff.files.last == Diff(diff: next).files.first)
+    }
+
+    @Test("a code between a header line's dashes goes after a coloured file, so the diff renders back to itself")
+    func codeInsideMarker() {
+        let coloured = "\u{1B}[m--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n"
+        let diff = Diff(diff: coloured + "-\u{1B}[m-- a/y\n+++ b/y\n@@ -0,0 +1 @@\n+z\n")
+        #expect(diff.damage.isEmpty)
+        #expect(diff.files.map { $0.header.newPath?.string } == ["x", "y"])
+        #expect(Diff.of([UInt8](rendering: diff)) == diff)
+    }
+
+    @Test("a last line that the line cap cuts right after its colour codes is dropped, so the diff renders back to itself")
+    func lastLineCutAfterCodes() {
+        let options = ParsingOptions(maximumLineLength: 3)
+        var parser = DiffEventParser<Diff.Collector>(options: options)
+        parser.consume("a\n\u{1B}[mz")
+        let diff = parser.finalize().diff
+        #expect(diff.preamble.map(\.content) == [[UInt8(ascii: "a")]])
+        #expect(Diff.of([UInt8](rendering: diff)) == diff)
+    }
+
     @Test("looking at the line after a coloured deletion and addition doesn't colour the file it starts")
     func lookingAheadKeepsCodes() {
         let next = "--- a/y\t\u{1B}[m\n+++ b/y\n@@ -0,0 +1 @@\n+red\u{1B}[m\n"
@@ -142,22 +172,11 @@ extension MalformedInputTests {
         #expect(diff.files.last == Diff(diff: next).files.first)
     }
 
-    @Test("a last line cut to its colour codes by the line cap still counts as a line")
-    func cutLastLineOfCodes() {
-        let text = "--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n one\n" + String(repeating: "\u{1B}[m", count: 5) + "+z"
-        let events = EventRecorder.events(in: Array(text.utf8), options: ParsingOptions(maximumLineLength: 15))
-        #expect(EventRecorder.damage(in: events).map(\.lineNumber) == [6])
-    }
-
-    @Test(
-        "damage at the end of the input keeps its line when only colour codes follow the last newline",
-        arguments: ["", "--- old\n", "--- old\n+++ new\n"],
-    )
-    func trailingCodesAfterCutShortHunk(end: String) {
-        let text = "--- a/x\n+++ b/x\n@@ -1,3 +0,1 @@\n-gone\n" + end
+    @Test("damage on a held line keeps its line number when only colour codes follow the last newline")
+    func trailingCodesAfterHeldLines() {
+        let text = "--- a/x\n+++ b/x\n@@ -1,2 +0,0 @@\n--- old\n+++ surplus\n"
         let plain = Diff(diff: text)
-        #expect(Self.reasons(in: plain) == [.hunkCutShort])
-        #expect(plain.damage.first?.lineNumber == text.split(separator: "\n").count + 1)
+        #expect(plain.damage.map(\.lineNumber) == [5])
         #expect(Diff(diff: text + "\u{1B}[m") == plain)
     }
 
@@ -166,10 +185,10 @@ extension MalformedInputTests {
         var parser = DiffEventParser(consumer: EventRecorder())
         parser.consume("text\n--- a/x\n")
         // A slice of the chunk would keep the chunk's indices.
-        #expect(parser.pendingOldSide?.bytes.startIndex == 0)
+        #expect(parser.pendingOldSide?.content.bytes.startIndex == 0)
         parser.consume("+++ b/x\n@@ -1,2 +1,2 @@\n--- old\n+++ new\n")
-        #expect(parser.hunk.heldPair?.oldSide.bytes.startIndex == 0)
-        #expect(parser.hunk.heldPair?.newSide?.bytes.startIndex == 0)
+        #expect(parser.hunk.heldPair?.oldSide.content.bytes.startIndex == 0)
+        #expect(parser.hunk.heldPair?.newSide?.content.bytes.startIndex == 0)
     }
 
     @Test("a line that starts with a backslash and no space isn't a no-newline marker right after a hunk either")

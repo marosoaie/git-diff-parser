@@ -7,10 +7,4 @@ struct RawLine: Sendable {
     var isTruncated: Bool
     /// False only for a final line that has no `\n`.
     var isTerminated: Bool
-
-    /// Gives the line its own copy of the bytes: as a slice, it keeps the
-    /// caller's whole chunk in memory.
-    mutating func detach() {
-        bytes = Array(bytes)[...]
-    }
 }

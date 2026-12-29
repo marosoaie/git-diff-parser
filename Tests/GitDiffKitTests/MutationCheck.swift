@@ -53,20 +53,16 @@ struct MutationCheck {
     /// The events of `window` fed a line at a time.
     static func eventsByLine(of window: DiffWindow, options: ParsingOptions = .init()) -> LineEvents {
         var parser = DiffEventParser(consumer: EventRecorder(), options: options)
-        let state = { (parser: DiffEventParser<EventRecorder>) in
-            let held = parser.hunk.heldPair.map { $0.newSide == nil ? 1 : 2 } ?? 0
-            return (events: parser.consumer.events.count, held: held)
-        }
-        let before = window.lines.map { line in
-            let before = state(parser)
+        var result = LineEvents(events: [], eventsBeforeLine: [0], heldLinesBeforeLine: [0])
+        // A loop, since each count is the state the lines so far left the
+        // parser in.
+        for line in window.lines {
             parser.consume(window.bytes[line])
-            return before
-        } + [state(parser)]
-        return LineEvents(
-            events: parser.finalize().events,
-            eventsBeforeLine: before.map(\.events),
-            heldLinesBeforeLine: before.map(\.held),
-        )
+            result.eventsBeforeLine.append(parser.consumer.events.count)
+            result.heldLinesBeforeLine.append(parser.hunk.heldPair.map { $0.newSide == nil ? 1 : 2 } ?? 0)
+        }
+        result.events = parser.finalize().events
+        return result
     }
 
     /// The rules `mutation` breaks, each in a short line; empty when it

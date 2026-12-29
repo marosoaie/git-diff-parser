@@ -15,23 +15,25 @@ extension DiffEventParser {
         appendToHeader(line)
     }
 
-    /// Whether the current line, already stripped, or the one before it
-    /// held colour codes: at a plain diff's `+++` line, either side of the
-    /// pair.
-    var isPairColoured: Bool { lastLineWithColourCodes >= lineNumber - 1 }
+    /// The current line, which starts with `prefix`, as either file reads it.
+    func sideLine(_ line: RawLine, prefix: [UInt8]) -> SideLine {
+        guard let original = lineWithColourCodes else { return SideLine(content: line, isColoured: false) }
+        let isColoured = !original.bytes.starts(with: prefix)
+        return SideLine(content: line, header: isColoured ? nil : original, isColoured: isColoured)
+    }
 
     /// Ends the current file and opens a plain diff's header block at its
     /// `---`/`+++` pair, whose second line is the current one.
-    mutating func startPlainFile(oldSide: RawLine, newSide: RawLine, isColoured: Bool) {
+    mutating func startPlainFile(oldSide: SideLine, newSide: SideLine) {
         endFile()
-        isInColouredFile = isColoured
+        isInColouredFile = oldSide.isColoured || newSide.isColoured
         rawHeader.removeAll(keepingCapacity: true)
         header = HeaderBlock(parser: FileHeaderParser())
         // The old side was read a line ago, so its damage belongs there.
         lineNumber -= 1
-        _ = continueHeader(oldSide)
+        _ = continueHeader(oldSide.header ?? oldSide.content)
         lineNumber += 1
-        _ = continueHeader(newSide)
+        _ = continueHeader(newSide.header ?? newSide.content)
     }
 
     /// Feeds a line to the open header block. Returns whether the line was

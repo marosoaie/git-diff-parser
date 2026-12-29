@@ -26,10 +26,8 @@ struct HunkState: Sendable {
 
     /// A `--- ` line, and the `+++ ` line after it.
     struct HeldPair: Sendable {
-        var oldSide: RawLine
-        var newSide: RawLine?
-        /// Whether either line held colour codes.
-        var isColoured = false
+        var oldSide: SideLine
+        var newSide: SideLine?
     }
 
     var isOpen: Bool { remainingOld > 0 || remainingNew > 0 }

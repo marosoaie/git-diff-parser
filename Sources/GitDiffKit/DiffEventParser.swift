@@ -47,7 +47,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     var rawHeader: [UInt8] = []
     /// A `--- ` line outside a header block, kept for one line to see
     /// whether a `+++ ` pairs with it.
-    var pendingOldSide: RawLine?
+    var pendingOldSide: SideLine?
     var file: FileState = .none
     /// Where a `GIT binary patch` block is, while one is open.
     var binaryPatch: BinaryPatchPosition?
@@ -58,6 +58,8 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     /// The number of the last line colour codes were removed from. Not a
     /// flag on each line: a wider `RawLine` slows every plain line.
     var lastLineWithColourCodes = 0
+    /// The current line as it came, if its colour codes were looked for.
+    var lineWithColourCodes: RawLine?
     /// Whether the input ended with colour codes alone after its last
     /// newline, which are dropped, so it ends at that newline.
     var endsWithColourCodesAlone = false
@@ -98,14 +100,12 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     public mutating func finalize() -> Consumer {
         let endsMidLine = carry.isPending
         flushPartialLine()
-        if let pair = hunk.heldPair.take() {
-            takeAsContent(pair)
-        }
+        takeHeldPairAsContent()
         // Damage found from here on is reported one past the last line.
         lineNumber += 1
         if let oldSide = pendingOldSide {
             pendingOldSide = nil
-            unrecognized(oldSide)
+            unrecognized(oldSide.content)
         }
         if hunk.isOpen {
             endHunkCutShort()
@@ -149,9 +149,9 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         if let oldSide = pendingOldSide {
             pendingOldSide = nil
             if bytes.starts(with: DiffSyntax.newSidePrefix) {
-                return startPlainFile(oldSide: oldSide, newSide: line, isColoured: isPairColoured)
+                return startPlainFile(oldSide: oldSide, newSide: sideLine(line, prefix: DiffSyntax.newSidePrefix))
             }
-            unrecognized(oldSide)
+            unrecognized(oldSide.content)
         }
         if bytes.starts(with: DiffSyntax.diffPrefix) {
             return startFile(diffLine: line)
@@ -165,7 +165,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         if bytes.starts(with: DiffSyntax.oldSidePrefix), !file.isCombined {
             // A plain diff's file starts at a `---`/`+++` pair, as in
             // `git apply`; a combined file's hunks could fake one.
-            pendingOldSide = line
+            pendingOldSide = sideLine(line, prefix: DiffSyntax.oldSidePrefix)
         } else if bytes.starts(with: DiffSyntax.hunkPrefix) {
             beginHunk(line)
         } else if bytes.starts(with: DiffSyntax.noNewlinePrefix), takeNoNewlineMarker(line) {
