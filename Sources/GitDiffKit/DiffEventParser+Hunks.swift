@@ -117,9 +117,12 @@ extension DiffEventParser {
     /// next one also removes its codes if the pair is coloured.
     private func startsNextFile(oldSide: SideLine, newSide: SideLine, before line: RawLine) -> Bool {
         let completesHunk = hunk.remainingOld == 1 && hunk.remainingNew == 1 && !hunk.isDamaged
+        // The first byte rules out most lines before a search for codes. A
+        // line that came with one in front has lost it already.
+        guard !completesHunk, line.bytes.first == HunkHeader.opening.first else { return false }
         let bytes = oldSide.isColoured || newSide.isColoured
             ? Self.removingColourCodes(from: line.bytes) : line.bytes
-        return !completesHunk && bytes.starts(with: HunkHeader.opening)
+        return bytes.starts(with: HunkHeader.opening)
     }
 
     /// Takes the held lines, if any, as the hunk's content. The last of them

@@ -58,7 +58,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     /// The number of the last line colour codes were removed from. Not a
     /// flag on each line: a wider `RawLine` slows every plain line.
     var lastLineWithColourCodes = 0
-    /// The current line as it came, if its colour codes were looked for.
+    /// The current line as it came, if colour codes were removed from it.
     var lineWithColourCodes: RawLine?
     /// Whether the input ended with colour codes alone after its last
     /// newline, which are dropped, so it ends at that newline.

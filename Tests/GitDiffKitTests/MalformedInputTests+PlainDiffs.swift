@@ -145,6 +145,21 @@ extension MalformedInputTests {
         #expect(diff.files.last == Diff(diff: next).files.first)
     }
 
+    @Test(
+        "a code before either header line colours a plain file, so both lines lose theirs, wherever the file is",
+        arguments: [
+            "\u{1B}[1m--- a/y\n+++ /dev/null\u{1B}[m\n@@ -1 +0,0 @@\n-z\n",
+            "--- /dev/null\u{1B}[m\n\u{1B}[1m+++ b/y\u{1B}[m\n@@ -0,0 +1 @@\n+z\n",
+        ],
+    )
+    func halfColouredPair(file: String) {
+        let plain = file.replacing(/\u{1B}\[\d*m/, with: "")
+        let before = "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n"
+        ["", before, "\u{1B}[m" + before, Self.cutShort(old: 2, new: 2)].forEach { before in
+            #expect(Diff(diff: before + file).files.last == Diff(diff: plain).files.first)
+        }
+    }
+
     @Test("a code between a header line's dashes goes after a coloured file, so the diff renders back to itself")
     func codeInsideMarker() {
         let coloured = "\u{1B}[m--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n"
@@ -189,6 +204,11 @@ extension MalformedInputTests {
         parser.consume("+++ b/x\n@@ -1,2 +1,2 @@\n--- old\n+++ new\n")
         #expect(parser.hunk.heldPair?.oldSide.content.bytes.startIndex == 0)
         #expect(parser.hunk.heldPair?.newSide?.content.bytes.startIndex == 0)
+        // A line that held no codes isn't kept twice.
+        var coloured = DiffEventParser(consumer: EventRecorder())
+        coloured.consume("\u{1B}[m--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n--- old\n+++ n\u{1B}[mew\n")
+        #expect(coloured.hunk.heldPair?.oldSide.original == nil)
+        #expect(coloured.hunk.heldPair?.newSide?.original != nil)
     }
 
     @Test("a line that starts with a backslash and no space isn't a no-newline marker right after a hunk either")

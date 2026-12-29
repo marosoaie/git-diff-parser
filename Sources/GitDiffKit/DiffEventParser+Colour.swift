@@ -11,7 +11,7 @@ extension DiffEventParser {
             lineNumber += 1
             return
         }
-        lineWithColourCodes = line
+        lineWithColourCodes = plain.bytes.count == line.bytes.count ? nil : line
         dispatch(plain)
         lineWithColourCodes = nil
     }

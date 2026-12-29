@@ -18,8 +18,7 @@ extension DiffEventParser {
     /// The current line, which starts with `prefix`, as either file reads it.
     func sideLine(_ line: RawLine, prefix: [UInt8]) -> SideLine {
         guard let original = lineWithColourCodes else { return SideLine(content: line, isColoured: false) }
-        let isColoured = !original.bytes.starts(with: prefix)
-        return SideLine(content: line, header: isColoured ? nil : original, isColoured: isColoured)
+        return SideLine(content: line, original: original, isColoured: !original.bytes.starts(with: prefix))
     }
 
     /// Ends the current file and opens a plain diff's header block at its
@@ -31,9 +30,15 @@ extension DiffEventParser {
         header = HeaderBlock(parser: FileHeaderParser())
         // The old side was read a line ago, so its damage belongs there.
         lineNumber -= 1
-        _ = continueHeader(oldSide.header ?? oldSide.content)
+        _ = continueHeader(headerLine(oldSide))
         lineNumber += 1
-        _ = continueHeader(newSide.header ?? newSide.content)
+        _ = continueHeader(headerLine(newSide))
+    }
+
+    /// `side` as the file it starts reads it: without codes if either line
+    /// of the pair makes the file coloured, and as it came otherwise.
+    private mutating func headerLine(_ side: SideLine) -> RawLine {
+        isInColouredFile ? removingColour(from: side.content) : side.original ?? side.content
     }
 
     /// Feeds a line to the open header block. Returns whether the line was

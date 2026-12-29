@@ -4,9 +4,9 @@
 struct SideLine: Sendable {
     /// The line as the file it's in reads it.
     var content: RawLine
-    /// The line as a header, if that differs: a plain file keeps the codes
-    /// in its path, even after a coloured file.
-    var header: RawLine?
+    /// The line as it came, if that differs: a plain file keeps the codes in
+    /// its path, even after a coloured file.
+    var original: RawLine?
     /// Whether a code comes before the end of the `--- ` or `+++ `, which
     /// makes the line's file coloured.
     var isColoured: Bool
@@ -15,8 +15,8 @@ struct SideLine: Sendable {
     /// keep the caller's whole chunk in memory.
     mutating func detach() {
         content.bytes = Array(content.bytes)[...]
-        if let bytes = header?.bytes {
-            header?.bytes = Array(bytes)[...]
+        if let bytes = original?.bytes {
+            original?.bytes = Array(bytes)[...]
         }
     }
 }
