@@ -52,7 +52,7 @@ extension DiffEventParser {
             hunk.remainingNew -= 1
         case UInt8(ascii: "-"):
             guard hunk.remainingOld > 0 else { return endHunkEarly(line) }
-            if bytes.starts(with: DiffSyntax.oldSidePrefix), !hunk.lacksOneLineOnEachSide {
+            if bytes.starts(with: DiffSyntax.oldSidePrefix), !pairCompletesHunk {
                 // The next file's header, if the hunk was cut short.
                 hunk.heldPair = HunkState.HeldPair(oldSide: line)
                 return
@@ -96,7 +96,7 @@ extension DiffEventParser {
         // Events and damage belong to the line they come from, so the
         // number goes back to the pair's lines and forward again.
         lineNumber -= 1
-        guard let newSide = pair.newSide, line.bytes.starts(with: DiffSyntax.hunkPrefix) else {
+        guard let newSide = pair.newSide, isHunkHeader(line, inColouredFile: pair.isColoured) else {
             takeAsContent(pair)
             lineNumber += 1
             return dispatch(line)
@@ -106,6 +106,25 @@ extension DiffEventParser {
         lineNumber += 1
         startPlainFile(oldSide: pair.oldSide, newSide: newSide, isColoured: pair.isColoured)
         processLine(original)
+    }
+
+    /// Whether `line` starts a hunk of the next file, as that file reads it.
+    private func isHunkHeader(_ line: RawLine, inColouredFile isColoured: Bool) -> Bool {
+        // The first byte rules out most lines before a search for codes.
+        guard line.bytes.first == DiffSyntax.hunkPrefix.first else { return false }
+        let bytes = isColoured ? Self.removingColourCodes(from: line.bytes) : line.bytes
+        return bytes.starts(with: DiffSyntax.hunkPrefix)
+    }
+
+    /// Whether a `---`/`+++` pair would complete the hunk, as in `git apply`,
+    /// so it can't be the next file's header. Git rejects a new or deleted
+    /// file with lines on both sides.
+    private var pairCompletesHunk: Bool {
+        guard hunk.remainingOld == 1, hunk.remainingNew == 1, !hunk.isDamaged else { return false }
+        return switch file.header?.change {
+        case .added, .deleted: false
+        default: true
+        }
     }
 
     /// Takes a held pair as the hunk's content. Its last line is the current

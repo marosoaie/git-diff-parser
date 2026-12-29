@@ -84,8 +84,9 @@ it take the next file's header for content. A `diff ` line ends any hunk.
 A plain `diff -u` has none, and its `---` and `+++` lines also read as a
 deletion and an addition, so the parser holds such a pair back until the
 line after it. A `@@` line there can't be content, so the pair starts a
-file, unless it's exactly what the hunk still lacks and nothing in the
-hunk was damaged: that hunk is complete, as `git apply` reads it.
+file, unless it's exactly what the hunk still lacks: that hunk is
+complete, as `git apply` reads it. The counts of a hunk with a damaged
+line, or with lines on a side its file doesn't have, don't show that.
 
 Combined diffs (`diff --cc`/`--combined`) are recognized and skipped: each
 file gets `beginFile` with format `.combined(parents:)` and `endFile`, while

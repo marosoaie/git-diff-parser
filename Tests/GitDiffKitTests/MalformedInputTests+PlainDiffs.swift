@@ -36,7 +36,12 @@ extension MalformedInputTests {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).diff")
         defer { try? FileManager.default.removeItem(at: url) }
         try Data(diff.utf8).write(to: url)
-        return try? GitApply.numstat(forDiffAt: url)
+        do {
+            return try GitApply.numstat(forDiffAt: url)
+        } catch let error as FixtureError where error.description.contains("exited with 128 ") {
+            // Git's status for a patch it can't read, not for one it can't run.
+            return nil
+        }
     }
 
     @Test("a plain file after a hunk with too large counts reads as it does alone", arguments: 0...3, 0...3)
@@ -78,6 +83,19 @@ extension MalformedInputTests {
         #expect(diff.files.last == Diff(diff: Self.nextFile).files.first)
     }
 
+    @Test(
+        "a hunk with lines on the side its file doesn't have isn't complete even if the next file's header fits its counts",
+        arguments: [("a/one.txt", "/dev/null"), ("/dev/null", "b/one.txt")],
+    )
+    func plainFileAfterContradictoryHunk(old: String, new: String) throws {
+        let first = "--- \(old)\n+++ \(new)\n@@ -1 +1 @@\n"
+        #expect(try Self.gitNumstat(of: first + "-one\n+two\n") == nil)
+        let diff = Diff(diff: first + Self.nextFile)
+        #expect(Self.reasons(in: diff) == [.hunkCutShort])
+        #expect(diff.files.count == 2)
+        #expect(diff.files.last == Diff(diff: Self.nextFile).files.first)
+    }
+
     @Test("a plain file is found after a hunk cut short in a git file, in an abandoned file, or in no file")
     func plainFileAfterOtherHunks() {
         let hunk = "@@ -1,5 +1,5 @@\n one\n"
@@ -104,6 +122,7 @@ extension MalformedInputTests {
             // Codes further into the hunk header: a coloured file's go, a plain one's stay.
             "--- a/x\n\u{1B}[1m+++ b/x\n@@ \u{1B}[36m-3 +3 @@\u{1B}[m\n-old\n+new\n",
             "--- a/x\n+++ b/x\n@@ -3 +3 @@ \u{1B}[36mheading\u{1B}[m\n-old\n+new\n",
+            "--- a/x\n\u{1B}[1m+++ b/x\n@\u{1B}[m@ -3 +3 @@\n-old\n+new\n",
         ],
     )
     func colouredPlainFile(next: String) {

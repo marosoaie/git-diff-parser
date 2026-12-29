@@ -34,10 +34,6 @@ struct HunkState: Sendable {
 
     var isOpen: Bool { remainingOld > 0 || remainingNew > 0 }
 
-    /// Whether a `---`/`+++` pair would complete the hunk, as in
-    /// `git apply`, so it can't be the next file's header.
-    var lacksOneLineOnEachSide: Bool { remainingOld == 1 && remainingNew == 1 && !isDamaged }
-
     mutating func close() {
         remainingOld = 0
         remainingNew = 0
