@@ -45,7 +45,8 @@ Every layer inherits the constraints in [AGENTS.md](../AGENTS.md) and
 - **Hostile input.** Never trap; overflow-check arithmetic; damage stays
   inside one file; no throwing.
 - **Value types only**, `Sendable` where honest, no dependencies or Foundation.
-- **Oracles** include `git apply --numstat` and `--summary`.
+- **Prefer oracles** over hand-computed results. Check both columns of
+  `git apply --numstat` and use `--summary` for changes such as renames.
 
 ## What today's parser does
 
@@ -232,8 +233,9 @@ last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
   A file with no hunks (pure rename, mode change) still gets
   `beginFile`/`endFile`.
 - **Changed lines.** Use `ChangedLineNumbers(diff:)` for a string or
-  `DiffEventParser` with a collector for chunks. The old `DiffParser`
-  facade was removed in 0.3.0.
+  `DiffEventParser(consumer: ChangedLineNumbers.Collector())` for chunks.
+  See the [0.3.0 changes](../CHANGELOG.md#030--2026-11-13) for the
+  removal of `DiffParser`.
 - **D2** Call `consume(_:)` inside a `for await` loop for an async source.
   For asynchronous delivery, batch owned files instead of scheduling each line.
 - **D3** Marking the parser `@inlinable` would turn its internals into
@@ -614,8 +616,7 @@ the user docs (2.8), pointing callers to
 `--diff-merges=first-parent` or a three-dot diff (measured: the
 first-parent diff of the same merge yields lines 2 and 4).
 *Trade-off:* "what did the merge resolution add" (lines marked `++`)
-can't be answered from skipped marker columns. Steward uses a
-`base...head` diff.
+cannot be answered because combined diffs produce no line events.
 
 ### `GIT binary patch` (D10)
 

@@ -26,13 +26,14 @@ for a separate check against the REST API, subject to its size limits.
 ## Git settings that change the diff
 
 The sample matched Git with mnemonic prefixes, histogram diffs, copy
-detection, `--relative=Sources` and `diff.noprefix`. Relative paths
-depend on the working directory. Without prefixes, a real directory
+detection, `--relative=Sources` and `diff.noprefix`. With `--relative=Sources`,
+paths are relative to `Sources`. Without prefixes, a real directory
 named `a` or `b` can be ambiguous.
 
 ### A1: coloured diffs
 
-The parser strips Git's colour escapes. `GitApplyOracleTests` exercises
+The parser strips Git's colour escapes and renders plain text, so
+coloured input does not round-trip byte for byte. `GitApplyOracleTests` exercises
 `--color=always`. Prefer `--no-color` when producing a diff for a tool.
 
 ## Platforms in CI
