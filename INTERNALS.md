@@ -221,7 +221,7 @@ hunks recover at the next file header).
 
 ## Running the oracles
 
-## Every commit of local clones
+### Every commit of local clones
 
 `OracleSweepTests`, off unless `GIT_DIFF_PARSER_SWEEP_CLONES` lists clones
 (separated by colons). For every commit reachable from each clone's
@@ -276,9 +276,12 @@ GIT_DIFF_PARSER_SWEEP_CLONES="$C/git.git" swift test --filter OracleSweepTests
 ```
 
 Repeat with each branch and revision above and list the clones separated
-by colons to reproduce the nine-repository sweep.
+by colons to reproduce the nine-repository sweep. Budget about 807 MB
+and 17 minutes on an M4. Set `GIT_DIFF_PARSER_SWEEP_MAX_COMMITS` to
+limit each clone to its newest commits. Failures name the commits and
+detail the first five.
 
-## Real pull requests against GitHub
+### Real pull requests against GitHub
 
 `GitHubPullRequestTests`, off unless `GIT_DIFF_PARSER_GITHUB_ORACLE` is
 set. For each listed pull request it compares GitHub's file list
@@ -291,7 +294,9 @@ under the fixture cache in `github-pull-requests/`, as a merged pull
 request's diff doesn't change; cases run one at a time, as GitHub asks of
 API clients.
 
-Set `GITHUB_TOKEN` to raise the API rate limit, then run
+A fully cached run needs neither network nor token. For a cold cache,
+set `GITHUB_TOKEN` to raise the unauthenticated 60-request hourly limit.
+A refused diff fails its case with GitHub's message. Run
 
 ```sh
 GIT_DIFF_PARSER_GITHUB_ORACLE=1 swift test --filter GitHubPullRequestTests

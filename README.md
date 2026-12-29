@@ -137,8 +137,8 @@ swift-argument-parser diffs, every file's line counts match
 model renders each diff back to its input byte for byte. Opt-in suites
 did the same for every commit of nine public repositories (137,159
 commits, against `git show --numstat`) and for 106 GitHub pull requests
-(against GitHub's own counts); [the oracle recipes](INTERNALS.md#running-the-oracles)
-explain the comparisons and their limits.
+(against GitHub's own counts); [validation results](docs/validation.md)
+summarize the evidence and link to both recipes.
 
 ## Requirements
 

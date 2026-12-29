@@ -8,14 +8,15 @@ where it speaks of "today's" API or of 0.1 callers, they wrote
 
 This design record includes early sketches. For current entry points see
 the [README](../README.md). The [measurements](#measurements) explain
-the trade-offs behind the [decisions](#answered-questions).
+the trade-offs behind the [decisions](#decisions-at-a-glance). Notes marked “as built”
+identify differences between sketches and implementation.
 
 ## Decisions at a glance
 
 | # | Topic | Recommendation | Alternatives considered |
 |---|---|---|---|
 | D1 | Event API shape | A generic parser over a consumer protocol with `mutating` callbacks: `DiffEventParser<Consumer: DiffEventConsumer>` | Stored closures; an `AsyncSequence` of events |
-| D2 | Async | Synchronous callbacks keep scheduling off the per-line path | Per-event `AsyncStream` (measured 170× slower) |
+| D2 | Async | No `AsyncSequence`. Synchronous callbacks avoid scheduling each line | Per-event `AsyncStream` (measured 170× slower) |
 | D3 | `@inlinable` | Keep parser internals out of the public interface | Inline the whole hot path now |
 | D4 | Header delivery | One `FileHeader` value per file, delivered once the extended headers are complete; no heap allocation per hunk | One callback per extended header line |
 | D5 | Line content payload | `Span<UInt8>`, passed as a bare callback parameter; platform floors at the 26 releases | `ArraySlice<UInt8>`; `String` |
@@ -234,7 +235,7 @@ last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
   `DiffEventParser` with a collector for chunks. The old `DiffParser`
   facade was removed in 0.3.0.
 - **D2** Call `consume(_:)` inside a `for await` loop for an async source.
-  Batching by file avoids the measured cost of scheduling every line.
+  For asynchronous delivery, batch owned files instead of scheduling each line.
 - **D3** Marking the parser `@inlinable` would turn its internals into
   `@usableFromInline` API surface for no measured gain.
 
@@ -694,12 +695,12 @@ The following constraints keep damage local.
 
 ## Answered questions
 
-The decision numbers refer to the table above.
+Questions 1–7 refer to decisions D1–D11 in the table above.
 
 1. **D1, naming: accepted as proposed.** A generic
    `DiffEventParser<Consumer: DiffEventConsumer>` with `mutating`
-   callbacks drives each collector. For the full model,
-   the models are `Diff`, `DiffFile`, `DiffLine`, and `DiffSummary`.
+   callbacks drives each collector. `Diff` holds `DiffFile` values with
+   `DiffLine` content. `DiffSummary` is a separate result.
 2. **D5: `Span<UInt8>`, as proposed.** Line content reaches consumers as
    a bare `Span<UInt8>` callback parameter, and the library ships the
    copy-out conveniences so consumers never write `unsafe`. With Q7's
@@ -721,7 +722,7 @@ The decision numbers refer to the table above.
    `steward` log it. The library never logs by itself and stays
    dependency-free, so no swift-log.
 7. **Platforms: the modern `Span` API, even with higher floors.**
-   Apple platforms require version 26 for `Span`. Linux is unaffected.
+   The package targets version 26 on Apple platforms for `Span`. Linux is unaffected.
 
 ## Measurements
 
