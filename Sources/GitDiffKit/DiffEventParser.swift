@@ -148,7 +148,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         let bytes = line.bytes
         if let oldSide = pendingOldSide {
             pendingOldSide = nil
-            if bytes.starts(with: DiffSyntax.newSidePrefix) {
+            if isLine(line, startingWith: DiffSyntax.newSidePrefix, nextFileIsColoured: oldSide.isColoured) {
                 return startPlainFile(oldSide: oldSide, newSide: sideLine(line, prefix: DiffSyntax.newSidePrefix))
             }
             unrecognized(oldSide.content)

@@ -28,9 +28,15 @@ struct HunkState: Sendable {
     struct HeldPair: Sendable {
         var oldSide: SideLine
         var newSide: SideLine?
+
+        var isColoured: Bool { oldSide.isColoured || newSide?.isColoured == true }
     }
 
     var isOpen: Bool { remainingOld > 0 || remainingNew > 0 }
+
+    /// Whether a `---`/`+++` pair would complete the hunk, as in
+    /// `git apply`, so it can't be the next file's header.
+    var lacksOneLineOnEachSide: Bool { remainingOld == 1 && remainingNew == 1 && !isDamaged }
 
     mutating func close() {
         remainingOld = 0

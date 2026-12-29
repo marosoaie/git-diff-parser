@@ -101,7 +101,9 @@ struct MutationTests {
         let edited = window.lines[7].lowerBound
         let mutation = Mutation(kind: .bytesDeleted, range: edited..<(edited + 1), replacement: [])
         var generator = SplitMix64(seed: 0)
-        #expect(DiffSummary(diff: mutation.applied(to: window.bytes)).damage.first?.lineNumber == 6)
+        let damage = DiffSummary(diff: mutation.applied(to: window.bytes)).damage
+        #expect(damage.map(\.reason) == [.hunkCutShort])
+        #expect(damage.map(\.lineNumber) == [6])
         #expect(check.failures(of: mutation, using: &generator) == [])
     }
 

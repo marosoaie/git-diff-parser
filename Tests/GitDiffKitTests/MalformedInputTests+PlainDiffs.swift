@@ -150,6 +150,8 @@ extension MalformedInputTests {
         arguments: [
             "\u{1B}[1m--- a/y\n+++ /dev/null\u{1B}[m\n@@ -1 +0,0 @@\n-z\n",
             "--- /dev/null\u{1B}[m\n\u{1B}[1m+++ b/y\u{1B}[m\n@@ -0,0 +1 @@\n+z\n",
+            // Only without its code is the second line a `+++ ` line.
+            "\u{1B}[1m--- a/y\n+++\u{1B}[m b/y\n@@ -8,0 +9 @@\n+z\n",
         ],
     )
     func halfColouredPair(file: String) {

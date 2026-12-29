@@ -52,7 +52,7 @@ extension DiffEventParser {
             hunk.remainingNew -= 1
         case UInt8(ascii: "-"):
             guard hunk.remainingOld > 0 else { return endHunkEarly(line) }
-            if bytes.starts(with: DiffSyntax.oldSidePrefix) {
+            if bytes.starts(with: DiffSyntax.oldSidePrefix), !hunk.lacksOneLineOnEachSide {
                 // The next file's header, if the hunk was cut short.
                 hunk.heldPair = HunkState.HeldPair(oldSide: sideLine(line, prefix: DiffSyntax.oldSidePrefix))
                 return
@@ -84,13 +84,12 @@ extension DiffEventParser {
     /// `+++ ` line is held as well, and settles both one line later.
     ///
     /// The pair can be a deletion and an addition. Before a `@@ -` line,
-    /// which is never content, it's the next file's header, unless it is
-    /// exactly what an undamaged hunk still lacks: then the hunk is
-    /// complete, and the `@@ -` line starts the file's next one, as in
-    /// `git apply`.
+    /// which is never content, it's the next file's header.
     private mutating func settleHeldPair(before line: RawLine) {
         guard let pair = hunk.heldPair else { return }
-        if pair.newSide == nil, line.bytes.starts(with: DiffSyntax.newSidePrefix) {
+        if
+            pair.newSide == nil,
+            isLine(line, startingWith: DiffSyntax.newSidePrefix, nextFileIsColoured: pair.isColoured) {
             let newSide = sideLine(line, prefix: DiffSyntax.newSidePrefix)
             hunk.heldPair?.newSide = newSide
             return
@@ -98,7 +97,10 @@ extension DiffEventParser {
         // Events and damage belong to the line they come from, so the
         // number goes back to the pair's lines and forward again.
         lineNumber -= 1
-        guard let newSide = pair.newSide, startsNextFile(oldSide: pair.oldSide, newSide: newSide, before: line) else {
+        guard
+            let newSide = pair.newSide,
+            isLine(line, startingWith: HunkHeader.opening, nextFileIsColoured: pair.isColoured)
+        else {
             takeHeldPairAsContent()
             lineNumber += 1
             return dispatch(line)
@@ -110,19 +112,6 @@ extension DiffEventParser {
         startPlainFile(oldSide: pair.oldSide, newSide: newSide)
         // From the top, since the next file reads its own colour codes.
         processLine(lineWithColourCodes ?? line)
-    }
-
-    /// Whether the held pair is the next file's header. `line` starts a hunk
-    /// if it does so to either file: this one has read it already, and the
-    /// next one also removes its codes if the pair is coloured.
-    private func startsNextFile(oldSide: SideLine, newSide: SideLine, before line: RawLine) -> Bool {
-        let completesHunk = hunk.remainingOld == 1 && hunk.remainingNew == 1 && !hunk.isDamaged
-        // The first byte rules out most lines before a search for codes. A
-        // line that came with one in front has lost it already.
-        guard !completesHunk, line.bytes.first == HunkHeader.opening.first else { return false }
-        let bytes = oldSide.isColoured || newSide.isColoured
-            ? Self.removingColourCodes(from: line.bytes) : line.bytes
-        return bytes.starts(with: HunkHeader.opening)
     }
 
     /// Takes the held lines, if any, as the hunk's content. The last of them

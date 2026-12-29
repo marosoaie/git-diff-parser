@@ -15,10 +15,21 @@ extension DiffEventParser {
         appendToHeader(line)
     }
 
-    /// The current line, which starts with `prefix`, as either file reads it.
+    /// The current line as both the current file and the next one read it; to
+    /// at least one of them, it starts with `prefix`.
     func sideLine(_ line: RawLine, prefix: [UInt8]) -> SideLine {
         guard let original = lineWithColourCodes else { return SideLine(content: line, isColoured: false) }
         return SideLine(content: line, original: original, isColoured: !original.bytes.starts(with: prefix))
+    }
+
+    /// Whether `line` starts with `prefix` as the current file reads it, or
+    /// as the next one does, which removes its codes if it's coloured.
+    func isLine(_ line: RawLine, startingWith prefix: [UInt8], nextFileIsColoured: Bool) -> Bool {
+        // The first byte rules out most lines before a search for codes. A
+        // line that came with one in front has lost it already.
+        guard line.bytes.first == prefix.first else { return false }
+        let bytes = nextFileIsColoured ? Self.removingColourCodes(from: line.bytes) : line.bytes
+        return bytes.starts(with: prefix)
     }
 
     /// Ends the current file and opens a plain diff's header block at its
