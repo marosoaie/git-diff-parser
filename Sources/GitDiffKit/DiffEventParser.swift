@@ -148,21 +148,26 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         let bytes = line.bytes
         if let oldSide = pendingOldSide {
             pendingOldSide = nil
-            if isLine(line, startingWith: DiffSyntax.newSidePrefix, nextFileIsColoured: oldSide.isColoured) {
-                return startPlainFile(oldSide: oldSide, newSide: sideLine(line, prefix: DiffSyntax.newSidePrefix))
+            if let newSide = newSide(in: line, after: oldSide) {
+                return startPlainFile(oldSide: oldSide, newSide: newSide)
             }
             unrecognized(oldSide.content)
         }
         if bytes.starts(with: DiffSyntax.diffPrefix) {
             return startFile(diffLine: line)
         }
+        let followsHeader = header != nil
         if continueHeader(line) || continueBinaryPatch(line) {
             return
         }
         if case .skippingToNextDiffLine = file {
             return
         }
-        if bytes.starts(with: DiffSyntax.oldSidePrefix), !file.isCombined {
+        // Without its codes, a pair right after a header would render as
+        // part of it.
+        if
+            Self.isLine(line, startingWith: DiffSyntax.oldSidePrefix, ignoringColour: !followsHeader),
+            !file.isCombined {
             // A plain diff's file starts at a `---`/`+++` pair, as in
             // `git apply`; a combined file's hunks could fake one.
             pendingOldSide = sideLine(line, prefix: DiffSyntax.oldSidePrefix)

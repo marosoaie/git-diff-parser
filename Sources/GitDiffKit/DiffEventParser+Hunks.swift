@@ -52,7 +52,9 @@ extension DiffEventParser {
             hunk.remainingNew -= 1
         case UInt8(ascii: "-"):
             guard hunk.remainingOld > 0 else { return endHunkEarly(line) }
-            if bytes.starts(with: DiffSyntax.oldSidePrefix), !hunk.lacksOneLineOnEachSide {
+            if
+                Self.isLine(line, startingWith: DiffSyntax.oldSidePrefix, ignoringColour: true),
+                !hunk.lacksOneLineOnEachSide {
                 // The next file's header, if the hunk was cut short.
                 hunk.heldPair = HunkState.HeldPair(oldSide: sideLine(line, prefix: DiffSyntax.oldSidePrefix))
                 return
@@ -87,10 +89,7 @@ extension DiffEventParser {
     /// which is never content, it's the next file's header.
     private mutating func settleHeldPair(before line: RawLine) {
         guard let pair = hunk.heldPair else { return }
-        if
-            pair.newSide == nil,
-            isLine(line, startingWith: DiffSyntax.newSidePrefix, nextFileIsColoured: pair.isColoured) {
-            let newSide = sideLine(line, prefix: DiffSyntax.newSidePrefix)
+        if pair.newSide == nil, let newSide = newSide(in: line, after: pair.oldSide) {
             hunk.heldPair?.newSide = newSide
             return
         }
@@ -99,7 +98,7 @@ extension DiffEventParser {
         lineNumber -= 1
         guard
             let newSide = pair.newSide,
-            isLine(line, startingWith: HunkHeader.opening, nextFileIsColoured: pair.isColoured)
+            Self.isLine(line, startingWith: HunkHeader.opening, ignoringColour: pair.isColoured)
         else {
             takeHeldPairAsContent()
             lineNumber += 1

@@ -15,21 +15,38 @@ extension DiffEventParser {
         appendToHeader(line)
     }
 
-    /// The current line as both the current file and the next one read it; to
-    /// at least one of them, it starts with `prefix`.
+    /// The current line as both the current file and the next one read it.
+    /// `prefix` is what it starts with, to at least one of them.
     func sideLine(_ line: RawLine, prefix: [UInt8]) -> SideLine {
         guard let original = lineWithColourCodes else { return SideLine(content: line, isColoured: false) }
         return SideLine(content: line, original: original, isColoured: !original.bytes.starts(with: prefix))
     }
 
-    /// Whether `line` starts with `prefix` as the current file reads it, or
-    /// as the next one does, which removes its codes if it's coloured.
-    func isLine(_ line: RawLine, startingWith prefix: [UInt8], nextFileIsColoured: Bool) -> Bool {
-        // The first byte rules out most lines before a search for codes. A
-        // line that came with one in front has lost it already.
-        guard line.bytes.first == prefix.first else { return false }
-        let bytes = nextFileIsColoured ? Self.removingColourCodes(from: line.bytes) : line.bytes
-        return bytes.starts(with: prefix)
+    /// The current line, `line`, as the second of the pair `oldSide` starts,
+    /// if they are one. A code before either line makes both lose theirs, so
+    /// only here is it clear that `oldSide` is a header line.
+    func newSide(in line: RawLine, after oldSide: SideLine) -> SideLine? {
+        // Rules out most lines after a deletion for the price of a compare.
+        guard line.bytes.first == DiffSyntax.newSidePrefix.first else { return nil }
+        let newSide = sideLine(line, prefix: DiffSyntax.newSidePrefix)
+        let isColoured = oldSide.isColoured || newSide.isColoured
+        guard
+            Self.isLine(line, startingWith: DiffSyntax.newSidePrefix, ignoringColour: isColoured),
+            Self.isLine(oldSide.content, startingWith: DiffSyntax.oldSidePrefix, ignoringColour: isColoured)
+        else { return nil }
+        return newSide
+    }
+
+    /// Whether `line` starts with `prefix`, or would without its colour codes.
+    static func isLine(_ line: RawLine, startingWith prefix: [UInt8], ignoringColour: Bool) -> Bool {
+        let bytes = line.bytes
+        let start = bytes.startIndex
+        // By index, since `zip` and slices cost more, on every deletion.
+        let mismatch = prefix.indices.first { $0 >= bytes.count || bytes[start + $0] != prefix[$0] }
+        guard let mismatch else { return true }
+        // Only a code in the way is worth removing them all.
+        return ignoringColour && mismatch < bytes.count && bytes[start + mismatch] == DiffSyntax.escape
+            && removingColourCodes(from: bytes).starts(with: prefix)
     }
 
     /// Ends the current file and opens a plain diff's header block at its

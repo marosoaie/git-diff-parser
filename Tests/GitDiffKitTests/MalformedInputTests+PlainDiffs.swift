@@ -150,8 +150,9 @@ extension MalformedInputTests {
         arguments: [
             "\u{1B}[1m--- a/y\n+++ /dev/null\u{1B}[m\n@@ -1 +0,0 @@\n-z\n",
             "--- /dev/null\u{1B}[m\n\u{1B}[1m+++ b/y\u{1B}[m\n@@ -0,0 +1 @@\n+z\n",
-            // Only without its code is the second line a `+++ ` line.
+            // Only without its code is the other line a header line.
             "\u{1B}[1m--- a/y\n+++\u{1B}[m b/y\n@@ -8,0 +9 @@\n+z\n",
+            "---\u{1B}[m a/y\n\u{1B}[1m+++ b/y\n@@ -8,0 +9 @@\n+z\n",
         ],
     )
     func halfColouredPair(file: String) {
@@ -171,6 +172,13 @@ extension MalformedInputTests {
         #expect(Diff.of([UInt8](rendering: diff)) == diff)
     }
 
+    @Test("a code between a header line's dashes stays right after another header, so the diff renders back to itself")
+    func codeInsideMarkerAfterHeader() {
+        let diff = Diff(diff: "diff --git a/x b/x\n---\u{1B}[m a/y\n\u{1B}[m+++ b/y\n")
+        #expect(diff.files.count == 1)
+        #expect(Diff.of([UInt8](rendering: diff)) == diff)
+    }
+
     @Test("a last line that the line cap cuts right after its colour codes is dropped, so the diff renders back to itself")
     func lastLineCutAfterCodes() {
         let options = ParsingOptions(maximumLineLength: 3)
@@ -184,8 +192,10 @@ extension MalformedInputTests {
     @Test("looking at the line after a coloured deletion and addition doesn't colour the file it starts")
     func lookingAheadKeepsCodes() {
         let next = "--- a/y\t\u{1B}[m\n+++ b/y\n@@ -0,0 +1 @@\n+red\u{1B}[m\n"
-        let diff = Diff(diff: "--- a/x\n+++ b/x\n@@ -1 +1 @@\n\u{1B}[m--- old\n+++ new\n" + next)
-        #expect(diff.damage.isEmpty)
+        let diff = Diff(diff: "--- a/x\n+++ b/x\n@@ -1,2 +1 @@\n\u{1B}[m--- old\n+++ new\n" + next)
+        #expect(diff.damage.map(\.reason) == [.hunkCutShort])
+        #expect(diff.damage.map(\.lineNumber) == [6])
+        #expect(diff.files.first?.lines.count == 2)
         #expect(diff.files.last == Diff(diff: next).files.first)
     }
 
