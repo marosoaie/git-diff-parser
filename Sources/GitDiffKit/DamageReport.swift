@@ -13,9 +13,10 @@ public struct DamageReport: Sendable, Equatable {
     @nonexhaustive
     #endif
     public enum Reason: Sendable, Equatable {
-        /// A hunk ended before its declared counts were used up: a line
-        /// that doesn't fit the remaining budgets, a `diff ` line, or the
-        /// end of input. The line is read again as if outside the hunk.
+        /// A hunk ended before its declared counts were used up: at a line
+        /// that doesn't fit the remaining budgets, at a `diff ` line, at
+        /// the `---` line of a plain diff's next file, or at the end of
+        /// input. The line is read again as if outside the hunk.
         case hunkCutShort
         /// A hunk line had no ` `/`+`/`-` marker; it is taken as context
         /// whose content is the whole line. An empty line isn't reported:

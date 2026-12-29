@@ -96,6 +96,9 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
             pendingOldSide = nil
             unrecognized(oldSide)
         }
+        if let pair = hunk.heldPair {
+            takeAsContent(pair)
+        }
         if hunk.isOpen {
             endHunkCutShort()
         }
@@ -138,7 +141,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         if let oldSide = pendingOldSide {
             pendingOldSide = nil
             if bytes.starts(with: DiffSyntax.newSidePrefix) {
-                return startPlainFile(oldSide: oldSide, newSide: line)
+                return startPlainFile(oldSide: oldSide, newSide: line, isColoured: isPairColoured)
             }
             unrecognized(oldSide)
         }
@@ -157,7 +160,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
             pendingOldSide = line
         } else if bytes.starts(with: DiffSyntax.hunkPrefix) {
             beginHunk(line)
-        } else if bytes.first == UInt8(ascii: "\\"), takeNoNewlineMarker(line) {
+        } else if bytes.starts(with: DiffSyntax.noNewlinePrefix), takeNoNewlineMarker(line) {
             return
         } else if file.hasBegun, bytes.starts(with: DiffSyntax.noNewlinePrefix) {
             // A duplicate, or one before the first hunk. Outside a file,

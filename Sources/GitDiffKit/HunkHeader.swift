@@ -87,7 +87,7 @@ public struct HunkHeader: Sendable, Equatable {
         return (parentCounts, new.count)
     }
 
-    private static let opening = Array("@@ -".utf8)
+    static let opening = Array("@@ -".utf8)
     private static let combinedOldSide = Array(" -".utf8)
     private static let newSide = Array(" +".utf8)
     private static let closing = Array(" @@".utf8)

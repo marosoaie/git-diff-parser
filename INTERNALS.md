@@ -67,7 +67,8 @@ combined diffs' hunks, damaged files, bytes past the line cap, a
 localized no-newline marker's wording, and leading zeros in hunk numbers.
 
 The parser's working memory is bounded whatever the input: the line carry
-buffer by the line cap (`ParsingOptions.maximumLineLength`), and the raw
+buffer by the line cap (`ParsingOptions.maximumLineLength`), as are the
+one or two lines held back to see what follows them, and the raw
 header block — kept verbatim for `beginFile`'s `rawHeader` — by 64 lines
 and 1 MiB. A header over either bound abandons its file.
 
@@ -77,6 +78,14 @@ file (`headerTooLarge`, `tooManyParents`) and reports it as a `damage`
 event with a severity, the input line number, and the file's header as far
 as it was read. While a file is abandoned, further reports for it are
 suppressed. The library never logs; tools decide what to show.
+
+A hunk's counts say where it ends, so a count that is too large would let
+it take the next file's header for content. A `diff ` line ends any hunk.
+A plain `diff -u` has none, and its `---` and `+++` lines also read as a
+deletion and an addition, so the parser holds such a pair back until the
+line after it. A `@@ -` line there can't be content, so the pair starts a
+file, unless it's exactly what the hunk still lacks and nothing in the
+hunk was damaged: that hunk is complete, as `git apply` reads it.
 
 Combined diffs (`diff --cc`/`--combined`) are recognized and skipped: each
 file gets `beginFile` with format `.combined(parents:)` and `endFile`, while

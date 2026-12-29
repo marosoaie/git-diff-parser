@@ -15,13 +15,16 @@ extension DiffEventParser {
         appendToHeader(line)
     }
 
+    /// Whether the current line, already stripped, or the one before it
+    /// held colour codes: at a plain diff's `+++` line, either side of the
+    /// pair.
+    var isPairColoured: Bool { lastLineWithColourCodes >= lineNumber - 1 }
+
     /// Ends the current file and opens a plain diff's header block at its
-    /// `---`/`+++` pair.
-    mutating func startPlainFile(oldSide: RawLine, newSide: RawLine) {
+    /// `---`/`+++` pair, whose second line is the current one.
+    mutating func startPlainFile(oldSide: RawLine, newSide: RawLine, isColoured: Bool) {
         endFile()
-        // Either side's line may hold the codes; the `+++` line, already
-        // stripped, is this one.
-        isInColouredFile = lastLineWithColourCodes >= lineNumber - 1
+        isInColouredFile = isColoured
         rawHeader.removeAll(keepingCapacity: true)
         header = HeaderBlock(parser: FileHeaderParser())
         // The old side was read a line ago, so its damage belongs there.

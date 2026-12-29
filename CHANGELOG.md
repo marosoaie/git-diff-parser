@@ -18,6 +18,13 @@ follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
   directories named `a`, `b`, `c`, `i`, `o` or `w` on added and deleted
   files. For example, adding `a/New.swift` no longer marks `New.swift`
   at the repository root as changed.
+- In a plain `diff -u` without `diff ` lines, a hunk that ends before its
+  line counts do no longer takes the next file's `---`, `+++` and `@@`
+  lines for its own content. The next file is read as usual, and the
+  hunk is reported as `hunkCutShort`.
+- In or right after a hunk, a line that starts with a backslash but no
+  space after it is no longer taken for `\ No newline at end of file`.
+  `git apply` makes the same distinction.
 
 ## 0.4.0 — 2026-11-20
 

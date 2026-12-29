@@ -18,7 +18,9 @@ make it use memory without bound.
   such as a hunk cut short, a line without a marker, or a header value
   that doesn't parse, or it abandons the damaged file. Either way it
   picks up again at the next file header, so the damage stays inside
-  the file it is in.
+  the file it is in. In a plain `diff -u`, a hunk that lacks exactly one
+  line on each side can't be told from a complete one: the next file's
+  `---` and `+++` lines complete it, in `git apply` too.
 - **It reports damage instead of hiding it.** Each repair or abandoned
   file is a `DamageReport` event with its reason, the input line, the
   file, and a severity: `info` for a local recovery, `error` for an
