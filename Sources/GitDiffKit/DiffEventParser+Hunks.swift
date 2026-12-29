@@ -52,9 +52,9 @@ extension DiffEventParser {
             hunk.remainingNew -= 1
         case UInt8(ascii: "-"):
             guard hunk.remainingOld > 0 else { return endHunkEarly(line) }
-            guard !bytes.starts(with: DiffSyntax.oldSidePrefix) else {
+            if bytes.starts(with: DiffSyntax.oldSidePrefix) {
                 // The next file's header, if the hunk was cut short.
-                hunk.heldPair = HunkState.HeldPair(oldSide: line)
+                hunk.heldPair = HunkState.HeldPair(oldSide: line.detached)
                 return
             }
             emitDeletion(line)
@@ -88,41 +88,51 @@ extension DiffEventParser {
     /// exactly what an undamaged hunk still lacks: then the hunk is
     /// complete, and the `@@ -` line starts the file's next one, as in
     /// `git apply`.
-    private mutating func settleHeldPair(before line: RawLine) {
+    ///
+    /// `line` still has its colour codes, since it can belong to either
+    /// file. It's processed from the top once the pair is settled.
+    mutating func settleHeldPair(before line: RawLine) {
         guard var pair = hunk.heldPair else { return }
-        if pair.newSide == nil, line.bytes.starts(with: DiffSyntax.newSidePrefix) {
-            pair.newSide = line
-            pair.isColoured = isPairColoured
-            hunk.heldPair = pair
-            return
+        // Events and damage belong to the line they come from, so the
+        // number goes back to the pair's lines and forward again.
+        guard let newSide = pair.newSide else {
+            let plain = removingColour(from: line, inColouredFile: isInColouredFile)
+            if plain.bytes.starts(with: DiffSyntax.newSidePrefix) {
+                pair.newSide = plain.detached
+                pair.isColoured = isPairColoured
+                hunk.heldPair = pair
+                return
+            }
+            lineNumber -= 1
+            takeAsContent(pair)
+            return processLine(line)
         }
         let completesHunk = hunk.remainingOld == 1 && hunk.remainingNew == 1 && !hunk.isDamaged
-        guard let newSide = pair.newSide, line.bytes.starts(with: HunkHeader.opening), !completesHunk else {
+        let isHunkHeader = removingColour(from: line, inColouredFile: pair.isColoured)
+            .bytes.starts(with: HunkHeader.opening)
+        lineNumber -= 1
+        if isHunkHeader, !completesHunk {
+            hunk.heldPair = nil
+            lineNumber -= 1
+            endHunkCutShort()
+            lineNumber += 1
+            startPlainFile(oldSide: pair.oldSide, newSide: newSide, isColoured: pair.isColoured)
+        } else {
             takeAsContent(pair)
-            return dispatch(line)
         }
-        hunk.heldPair = nil
-        // Events and damage belong to the line they come from.
-        lineNumber -= 2
-        endHunkCutShort()
-        lineNumber += 1
-        startPlainFile(oldSide: pair.oldSide, newSide: newSide, isColoured: pair.isColoured)
-        lineNumber += 1
-        processOutsideHunk(line)
+        processLine(line)
     }
 
-    /// Takes the held lines, which are the ones before the current line, as
-    /// the hunk's content.
+    /// Takes the held lines, the last of which is the current line, as the
+    /// hunk's content.
     mutating func takeAsContent(_ pair: HunkState.HeldPair) {
         hunk.heldPair = nil
-        lineNumber -= pair.newSide == nil ? 1 : 2
+        guard let newSide = pair.newSide else { return emitDeletion(pair.oldSide) }
+        lineNumber -= 1
         emitDeletion(pair.oldSide)
         lineNumber += 1
-        if let newSide = pair.newSide {
-            // The deletion may have been the hunk's last line.
-            dispatch(newSide)
-            lineNumber += 1
-        }
+        // The deletion may have been the hunk's last line.
+        dispatch(newSide)
     }
 
     private mutating func reportInHunk(_ reason: DamageReport.Reason) {
@@ -133,7 +143,7 @@ extension DiffEventParser {
     }
 
     /// Inlined on request: with two callers the compiler doesn't, which
-    /// costs the kernel diff about 5%.
+    /// costs the kernel diff about 3%.
     @inline(__always)
     private mutating func emitDeletion(_ line: RawLine) {
         emit(.deletion, content: line.bytes.dropFirst(), of: line)

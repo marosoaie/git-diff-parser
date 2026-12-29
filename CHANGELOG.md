@@ -21,10 +21,14 @@ follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
 - In a plain `diff -u` without `diff ` lines, a hunk that ends before its
   line counts do no longer takes the next file's `---`, `+++` and `@@`
   lines for its own content. The next file is read as usual, and the
-  hunk is reported as `hunkCutShort`.
-- In or right after a hunk, a line that starts with a backslash but no
-  space after it is no longer taken for `\ No newline at end of file`.
-  `git apply` makes the same distinction.
+  hunk is reported as `hunkCutShort`. The exception is a hunk that lacks
+  exactly one line on each side and has no other damage: the next file's
+  `---` and `+++` lines still complete it, as in `git apply`.
+- In a hunk, or right after one, a line that starts with a backslash but
+  no space after it is no longer taken for `\ No newline at end of file`.
+  Combined diffs' hunks, which are only counted, aren't affected.
+- Colour codes alone after a diff's last newline no longer count as a line
+  in the line number of damage found at the end of the input.
 
 ## 0.4.0 — 2026-11-20
 

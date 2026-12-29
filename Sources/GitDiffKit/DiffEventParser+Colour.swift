@@ -1,14 +1,24 @@
 extension DiffEventParser {
     /// Dispatches `line` without its colour codes. Codes alone after the
     /// last newline are dropped: as an empty unterminated line, they'd
-    /// render as nothing, and the rendering wouldn't parse back.
+    /// render as nothing, and the rendering wouldn't parse back. They
+    /// don't count as a line either.
     mutating func dispatchWithoutColour(_ line: RawLine) {
+        if hunk.heldPair != nil {
+            return settleHeldPair(before: line)
+        }
         let plain = removingColour(from: line)
         guard plain.isTerminated || !plain.bytes.isEmpty || plain.endsWithCarriageReturn else {
             endsWithColourCodesAlone = true
+            lineNumber -= 1
             return
         }
         dispatch(plain)
+    }
+
+    /// `line` as a file that is coloured, or isn't, reads it.
+    mutating func removingColour(from line: RawLine, inColouredFile: Bool) -> RawLine {
+        line.bytes.first == DiffSyntax.escape || inColouredFile ? removingColour(from: line) : line
     }
 
     /// `line` without git's colour codes, so a coloured diff parses as a

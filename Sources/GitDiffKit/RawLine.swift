@@ -7,4 +7,12 @@ struct RawLine: Sendable {
     var isTruncated: Bool
     /// False only for a final line that has no `\n`.
     var isTerminated: Bool
+
+    /// The line with its own copy of the bytes, to keep once the parser
+    /// has moved on: a slice would keep the caller's whole chunk in memory.
+    var detached: RawLine {
+        var line = self
+        line.bytes = Array(bytes)[...]
+        return line
+    }
 }

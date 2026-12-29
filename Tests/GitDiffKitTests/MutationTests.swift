@@ -26,13 +26,14 @@ struct MutationTests {
     /// Structures the real fixtures lack, as one clean diff: a commit
     /// preamble, every status, `Binary files`, a `GIT binary patch`, a
     /// plain `diff -u` file, a quoted path, CRLF, commit text between
-    /// files, a missing newline at the end of a file, and combined diffs
-    /// of two and three parents. The combined diffs come last: the files
-    /// before them must render back to what they parsed from.
+    /// files, a missing newline at the end of a file, content that reads as
+    /// headers, and combined diffs of two and three parents. The combined
+    /// diffs come last: the files before them must render back to what they
+    /// parsed from.
     static let corpus = DiffSummaryTests.statuses + DiffTests.binaryPatch + """
         diff -u old/f.txt new/f.txt
 
-        """ + DiffTests.plain + quoted + DiffTests.crlf + DiffTests.logWithCommits + combined
+        """ + DiffTests.plain + quoted + headerLikeContent + DiffTests.crlf + DiffTests.logWithCommits + combined
 
     static let combined = """
         diff --cc merged.txt
@@ -65,11 +66,43 @@ struct MutationTests {
 
         """#
 
+    /// Content that reads as a plain diff's `---`/`+++` pair, which the
+    /// parser holds back until the line after it.
+    static let headerLikeContent = """
+        diff --git a/query.sql b/query.sql
+        --- a/query.sql
+        +++ b/query.sql
+        @@ -1,3 +1,3 @@
+        --- old comment
+        +++ new comment
+         @@ -5 +5 @@
+         select 1
+        @@ -9,3 +9,2 @@
+        --- another
+        -select 2
+        +++ kept
+         select 3
+
+        """
+
     @Test("the corpus parses clean, one file per diff line")
     func corpusIsClean() throws {
         let window = DiffWindow(Array(Self.corpus.utf8))
-        #expect(window.fileCount == 16)
+        #expect(window.fileCount == 17)
         _ = try MutationCheck.make(window).get()
+    }
+
+    @Test("damage may be on a held line right before the edit that turns it into a header, but on no other line")
+    func damageOnHeldLines() throws {
+        let window = DiffWindow(Array(Self.headerLikeContent.utf8))
+        let check = try MutationCheck.make(window).get()
+        // Without its space, the `@@` line follows a header pair.
+        let edited = window.lines[6].lowerBound
+        let mutation = Mutation(kind: .bytesDeleted, range: edited..<(edited + 1), replacement: [])
+        var generator = SplitMix64(seed: 0)
+        #expect(DiffSummary(diff: mutation.applied(to: window.bytes)).damage.first?.lineNumber == 5)
+        #expect(check.failures(of: mutation, using: &generator) == [])
+        #expect((0...8).map(check.heldLineCount(beforeLine:)) == [0, 0, 0, 0, 0, 1, 2, 0, 0])
     }
 
     @Test("mutations of the corpus keep damage local and don't depend on chunking")

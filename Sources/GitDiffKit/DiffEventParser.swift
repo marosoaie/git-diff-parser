@@ -90,14 +90,14 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     public mutating func finalize() -> Consumer {
         let endsMidLine = carry.isPending
         flushPartialLine()
+        if let pair = hunk.heldPair {
+            takeAsContent(pair)
+        }
         // Damage found from here on is reported one past the last line.
         lineNumber += 1
         if let oldSide = pendingOldSide {
             pendingOldSide = nil
             unrecognized(oldSide)
-        }
-        if let pair = hunk.heldPair {
-            takeAsContent(pair)
         }
         if hunk.isOpen {
             endHunkCutShort()
@@ -157,7 +157,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         if bytes.starts(with: DiffSyntax.oldSidePrefix), !file.isCombined {
             // A plain diff's file starts at a `---`/`+++` pair, as in
             // `git apply`; a combined file's hunks could fake one.
-            pendingOldSide = line
+            pendingOldSide = line.detached
         } else if bytes.starts(with: DiffSyntax.hunkPrefix) {
             beginHunk(line)
         } else if bytes.starts(with: DiffSyntax.noNewlinePrefix), takeNoNewlineMarker(line) {

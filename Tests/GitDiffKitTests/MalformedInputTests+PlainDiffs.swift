@@ -101,6 +101,9 @@ extension MalformedInputTests {
             ColouredDiffTests.plainWithCodes[1],
             // Only the hunk header is coloured, which doesn't colour the file.
             ColouredDiffTests.plainWithCodes[1].replacing("@@ -1 +1,2 @@", with: "\u{1B}[36m@@ -1 +1,2 @@\u{1B}[m"),
+            // Codes further into the hunk header: a coloured file's go, a plain one's stay.
+            "--- a/x\n\u{1B}[1m+++ b/x\n@@ \u{1B}[36m-3 +3 @@\u{1B}[m\n-old\n+new\n",
+            "--- a/x\n+++ b/x\n@@ -3 +3 @@ \u{1B}[36mheading\u{1B}[m\n-old\n+new\n",
         ],
     )
     func colouredPlainFile(next: String) {
@@ -111,6 +114,36 @@ extension MalformedInputTests {
             #expect(Self.reasons(in: diff) == [.hunkCutShort])
             #expect(diff.files.last == Diff(diff: next).files.first)
         }
+    }
+
+    @Test(
+        "damage at the end of the input keeps its line when only colour codes follow the last newline",
+        arguments: ["", "--- old\n", "--- old\n+++ surplus\n"],
+    )
+    func trailingCodesAfterCutShortHunk(end: String) {
+        let text = "--- a/x\n+++ b/x\n@@ -1,3 +0,0 @@\n-gone\n" + end
+        let plain = Diff(diff: text)
+        #expect(Self.reasons(in: plain) == [.hunkCutShort])
+        #expect(Diff(diff: text + "\u{1B}[m") == plain)
+    }
+
+    @Test("a line held back to see what follows it doesn't keep its whole chunk in memory")
+    func heldLinesAreCopies() {
+        var parser = DiffEventParser(consumer: EventRecorder())
+        parser.consume("text\n--- a/x\n")
+        // A slice of the chunk would keep the chunk's indices.
+        #expect(parser.pendingOldSide?.bytes.startIndex == 0)
+        parser.consume("+++ b/x\n@@ -1,2 +1,2 @@\n--- old\n+++ new\n")
+        #expect(parser.hunk.heldPair?.oldSide.bytes.startIndex == 0)
+        #expect(parser.hunk.heldPair?.newSide?.bytes.startIndex == 0)
+    }
+
+    @Test("a line that starts with a backslash and no space isn't a no-newline marker right after a hunk either")
+    func backslashLineAfterHunk() {
+        let text = "--- a/x\n+++ b/x\n@@ -0,0 +1 @@\n+added\n\\two\n"
+        let diff = Diff(diff: text)
+        #expect(diff.damage.isEmpty)
+        #expect([UInt8](rendering: diff) == Array(text.utf8))
     }
 
     @Test(
