@@ -96,7 +96,7 @@ extension DiffEventParser {
         // Events and damage belong to the line they come from, so the
         // number goes back to the pair's lines and forward again.
         lineNumber -= 1
-        guard let newSide = pair.newSide, isHunkHeader(line, inColouredFile: pair.isColoured) else {
+        guard let newSide = pair.newSide, isHunkHeader(original, inColouredFile: pair.isColoured) else {
             takeAsContent(pair)
             lineNumber += 1
             return dispatch(line)
@@ -108,23 +108,19 @@ extension DiffEventParser {
         processLine(original)
     }
 
-    /// Whether `line` starts a hunk of the next file, as that file reads it.
+    /// Whether `line` starts a hunk, read as `processLine(_:)` reads it.
     private func isHunkHeader(_ line: RawLine, inColouredFile isColoured: Bool) -> Bool {
-        // The first byte rules out most lines before a search for codes.
-        guard line.bytes.first == DiffSyntax.hunkPrefix.first else { return false }
-        let bytes = isColoured ? Self.removingColourCodes(from: line.bytes) : line.bytes
+        let startsWithCode = line.bytes.first == DiffSyntax.escape
+        // Most lines need no search for codes.
+        guard startsWithCode || line.bytes.first == DiffSyntax.hunkPrefix.first else { return false }
+        let bytes = startsWithCode || isColoured ? Self.removingColourCodes(from: line.bytes) : line.bytes
         return bytes.starts(with: DiffSyntax.hunkPrefix)
     }
 
     /// Whether a `---`/`+++` pair would complete the hunk, as in `git apply`,
-    /// so it can't be the next file's header. Git rejects a new or deleted
-    /// file with lines on both sides.
+    /// so it can't be the next file's header.
     private var pairCompletesHunk: Bool {
-        guard hunk.remainingOld == 1, hunk.remainingNew == 1, !hunk.isDamaged else { return false }
-        return switch file.header?.change {
-        case .added, .deleted: false
-        default: true
-        }
+        hunk.remainingOld == 1 && hunk.remainingNew == 1 && !hunk.isDamaged && !isInOneSidedFile
     }
 
     /// Takes a held pair as the hunk's content. Its last line is the current

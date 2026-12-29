@@ -86,6 +86,7 @@ extension DiffEventParser {
     /// Opens the file a finished header block describes and sends
     /// `beginFile`; `line` is the line that ended the block, if any.
     mutating func deliverHeader(_ block: HeaderBlock, isBinary: Bool, endingAt line: RawLine?) {
+        isInOneSidedFile = block.parser.isOneSided
         guard !block.isAbandoned else {
             // `.abandoned` counts hunks as `@@` ones, which a combined
             // file's `@@@` hunks aren't: their columns could fake a file.

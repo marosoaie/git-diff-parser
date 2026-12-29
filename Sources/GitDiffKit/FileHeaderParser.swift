@@ -8,12 +8,6 @@
 /// instead of trapping. Repeated lines replace earlier ones, so memory
 /// stays bounded by the line cap whatever the input.
 struct FileHeaderParser: Sendable {
-    /// A `---` or `+++` payload, with its trailer cut and quoting undone.
-    private enum Side: Sendable, Equatable {
-        case devNull
-        case path([UInt8])
-    }
-
     /// Takes a header line's value; false when the value didn't parse and
     /// was ignored.
     private typealias Handler = @Sendable (inout FileHeaderParser, ArraySlice<UInt8>) -> Bool
@@ -33,8 +27,8 @@ struct FileHeaderParser: Sendable {
     /// The `diff --git` line's name, when both of its names agree, or a
     /// combined diff's single name.
     private let gitLinePath: DiffPath?
-    private var oldSide: Side?
-    private var newSide: Side?
+    private var oldSide: HeaderSide?
+    private var newSide: HeaderSide?
     private var renameFrom: DiffPath?
     private var renameTo: DiffPath?
     private var copyFrom: DiffPath?
@@ -54,6 +48,9 @@ struct FileHeaderParser: Sendable {
     /// `diff -N` writes for a missing file.
     private var oldSideIsEpoch = false
     private var newSideIsEpoch = false
+    /// Whether git reads a plain diff's side as `/dev/null`.
+    private var oldSideIsNull = false
+    private var newSideIsNull = false
     private var similarity: Int?
     private var dissimilarity: Int?
     private var oldObjectID: ObjectID?
@@ -84,6 +81,14 @@ struct FileHeaderParser: Sendable {
 
     var isCombined: Bool {
         if case .combined = format { true } else { false }
+    }
+
+    /// Whether the header makes the file new or deleted for `git apply`,
+    /// which then rejects a hunk with lines on both sides. In a git diff,
+    /// `/dev/null` alone doesn't.
+    var isOneSided: Bool {
+        guard format == .unified else { return isCreation || isDeletion }
+        return oldSideIsNull || newSideIsNull || oldSideIsEpoch || newSideIsEpoch
     }
 
     /// Takes the next line of the header block. Returns `.notHeader`,
@@ -153,13 +158,15 @@ struct FileHeaderParser: Sendable {
 
     private static let sideHandlers: [([UInt8], Handler)] = [
         (Array("--- ".utf8), {
-            $0.oldSide = side(of: $1)
+            $0.oldSide = HeaderSide($1)
             $0.oldSideIsEpoch = EpochTimestamp.ends($1)
+            $0.oldSideIsNull = HeaderSide.isNull($1)
             return $0.oldSide != .path([])
         }),
         (Array("+++ ".utf8), {
-            $0.newSide = side(of: $1)
+            $0.newSide = HeaderSide($1)
             $0.newSideIsEpoch = EpochTimestamp.ends($1)
+            $0.newSideIsNull = HeaderSide.isNull($1)
             return $0.newSide != .path([])
         }),
     ]
@@ -229,7 +236,7 @@ struct FileHeaderParser: Sendable {
         // A surviving name equal to the resolved git path already includes its literal leading directory.
         if let gitLinePath, oldSide == .devNull, newSide == .path(gitLinePath.bytes) { return (nil, gitLinePath) }
         if let gitLinePath, newSide == .devNull, oldSide == .path(gitLinePath.bytes) { return (gitLinePath, nil) }
-        func bytes(_ side: Side?) -> [UInt8]? {
+        func bytes(_ side: HeaderSide?) -> [UInt8]? {
             guard case .path(let bytes) = side else { return nil }
             return bytes
         }
@@ -379,16 +386,6 @@ extension FileHeaderParser {
         let bytes = PathQuoting.unquoted(value)
         return bytes.isEmpty ? nil : DiffPath(bytes)
     }
-
-    /// A `---`/`+++` payload: up to a tab-appended trailer (a timestamp,
-    /// or git's marker after a path with spaces), then unquoted.
-    private static func side(of value: ArraySlice<UInt8>) -> Side {
-        let name = value.prefix { $0 != UInt8(ascii: "\t") }
-        let bytes = PathQuoting.unquoted(name)
-        return bytes == devNull ? .devNull : .path(bytes)
-    }
-
-    private static let devNull = Array("/dev/null".utf8)
 }
 
 extension ArraySlice<UInt8> {

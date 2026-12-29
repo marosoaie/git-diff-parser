@@ -26,7 +26,7 @@ follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
   `---` and `+++` lines still complete it, as in `git apply`.
 - In a hunk, or right after one, a line that starts with a backslash but
   no space after it is no longer taken for `\ No newline at end of file`.
-  Combined diffs' hunks, which are only counted, aren't affected.
+  Inside a combined diff's hunks, which are only counted, it still is.
 
 ## 0.4.0 — 2026-11-20
 

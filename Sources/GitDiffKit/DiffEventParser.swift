@@ -52,6 +52,9 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     /// Where a `GIT binary patch` block is, while one is open.
     var binaryPatch: BinaryPatchPosition?
     var hunk = HunkState()
+    /// Whether `git apply` rejects a hunk of the current file with lines
+    /// on both sides (see `FileHeaderParser.isOneSided`).
+    var isInOneSidedFile = false
     /// Whether the open file's first line, or either line of a plain
     /// diff's `---`/`+++` pair, held colour codes.
     var isInColouredFile = false

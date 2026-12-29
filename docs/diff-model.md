@@ -387,9 +387,9 @@ be read against the wrong file's arena. Hunks (`DiffFile.Hunks`, elements
 `\ No newline at end of file` is its own event because it follows the
 line it modifies; attaching it to the line event would need one line of
 lookahead, which means copying lines that straddle chunks. Its text is
-not checked beyond the leading `\`, as today, because GNU diff localizes
-it; a localized marker therefore renders back in English, one of the
-round-trip exclusions below.
+not checked beyond the leading `\` and the space after it, as in git,
+because GNU diff localizes it; a localized marker therefore renders back
+in English, one of the round-trip exclusions below.
 
 ### Collectors
 

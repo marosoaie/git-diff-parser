@@ -84,16 +84,37 @@ extension MalformedInputTests {
     }
 
     @Test(
-        "a hunk with lines on the side its file doesn't have isn't complete even if the next file's header fits its counts",
-        arguments: [("a/one.txt", "/dev/null"), ("/dev/null", "b/one.txt")],
+        "the next file's header completes a hunk of a new or deleted file only if git apply takes the hunk",
+        arguments: [
+            "--- /dev/null\n+++ b/x\n",
+            "--- a/x\n+++ /dev/null\n",
+            "--- /dev/null x\n+++ b/x\n",
+            "--- /dev/nullx\n+++ b/x\n",
+            "--- \"/dev/null\"\n+++ b/x\n",
+            "--- a/x\n+++ \"/dev/null\"\n",
+            "--- a/x\t1970-01-01 00:00:00.000000000 +0000\n+++ b/x\n",
+            "--- \"/dev/null\"\t1970-01-01 00:00:00.000000000 +0000\n+++ b/x\n",
+            "diff --git a/x b/x\n--- /dev/null\n+++ b/x\n",
+            "diff --git a/x b/x\n--- a/x\n+++ /dev/null\n",
+            "diff --git a/x b/x\nnew file mode 100644\n--- /dev/null\n+++ b/x\n",
+            "diff --git a/x b/x\ndeleted file mode 100644\n--- a/x\n+++ /dev/null\n",
+        ],
     )
-    func plainFileAfterContradictoryHunk(old: String, new: String) throws {
-        let first = "--- \(old)\n+++ \(new)\n@@ -1 +1 @@\n"
-        #expect(try Self.gitNumstat(of: first + "-one\n+two\n") == nil)
-        let diff = Diff(diff: first + Self.nextFile)
-        #expect(Self.reasons(in: diff) == [.hunkCutShort])
-        #expect(diff.files.count == 2)
-        #expect(diff.files.last == Diff(diff: Self.nextFile).files.first)
+    func plainFileAfterOneSidedFile(header: String) throws {
+        let text = header + "@@ -1 +1 @@\n" + Self.nextFile
+        let isTaken = try Self.gitNumstat(of: text) != nil
+        let diff = Diff(diff: text)
+        #expect(Self.reasons(in: diff) == (isTaken ? [] : [.hunkCutShort]))
+        #expect(diff.files.count == (isTaken ? 1 : 2))
+        #expect(isTaken || diff.files.last == Diff(diff: Self.nextFile).files.first)
+    }
+
+    @Test("a line after a pair is a hunk header only as the next file reads its colour codes")
+    func colouredHunkHeaderAfterPlainPair() {
+        let pair = "\u{1B}[m--- a/x\n+++ b/x\n@@ -1,2 +1 @@\n--- old\n+++ new\n"
+        let text = pair + "@\u{1B}[m@ -5 +5 @@\n-a\n+b\n"
+        #expect(Diff(diff: text).files.count == 1)
+        #expect(ChangedLineNumbers(diff: text).lineNumberSets == ["x": [1, 5]])
     }
 
     @Test("a plain file is found after a hunk cut short in a git file, in an abandoned file, or in no file")
