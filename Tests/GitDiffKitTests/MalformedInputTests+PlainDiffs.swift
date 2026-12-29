@@ -97,6 +97,7 @@ extension MalformedInputTests {
             "--- /dev/null\n+++ b/x\n",
             "--- a/x\n+++ /dev/null\n",
             "--- /dev/null x\n+++ b/x\n",
+            "--- /dev/null\rx\n+++ b/x\n",
             "--- /dev/nullx\n+++ b/x\n",
             "--- \"/dev/null\"\n+++ b/x\n",
             "--- a/x\n+++ \"/dev/null\"\n",
@@ -123,6 +124,18 @@ extension MalformedInputTests {
         let text = pair + "@\u{1B}[m@ -5 +5 @@\n-a\n+b\n"
         #expect(Diff(diff: text).files.count == 1)
         #expect(ChangedLineNumbers(diff: text).lineNumberSets == ["x": [1, 5]])
+    }
+
+    @Test(
+        "a hunk that a pair uses up ends at a hunk header that only its own, coloured file reads as one",
+        arguments: ["--- /dev/null\n+++ b/x\n@@ -1 +1 @@\n", "--- a/x\n+++ b/x\n@@ -1 +0,0 @@\n"],
+    )
+    func colouredHunkHeaderAfterUsedUpHunk(start: String) {
+        let text = "\u{1B}[m" + start + "--- old\n+++ new\n@\u{1B}[m@ -5 +5 @@\n-a\n+b\n"
+        // An input without damage reads the same once rendered without codes.
+        [text, text.replacing("\u{1B}[m", with: "")].forEach {
+            #expect(Self.reasons(in: Diff(diff: $0)) == [.hunkCutShort])
+        }
     }
 
     @Test("a plain file is found after a hunk cut short in a git file, in an abandoned file, or in no file")

@@ -15,6 +15,6 @@ enum HeaderSide: Sendable, Equatable {
     /// and up to any space.
     static func isNull(_ value: ArraySlice<UInt8>) -> Bool {
         guard let trailer = value.dropping(prefix: devNullName) else { return false }
-        return trailer.first.map { $0 == UInt8(ascii: " ") || $0 == UInt8(ascii: "\t") } ?? true
+        return trailer.first.map(Array(" \t\r".utf8).contains) ?? true
     }
 }

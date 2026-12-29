@@ -87,16 +87,23 @@ extension DiffEventParser {
     /// is never content, it's the next file's header, and all goes on as if
     /// the hunk had ended before it. That file may read colour codes
     /// differently, so it gets the `@@` line as it came.
+    ///
+    /// If the pair uses the hunk up, a line that only the current file
+    /// reads as a `@@` line counts too: otherwise nothing would be damaged,
+    /// yet the input would read differently once rendered without its codes.
     mutating func settleHeldPair(before line: RawLine, asItCame original: RawLine) {
         guard let pair = hunk.heldPair.take() else { return }
         if pair.newSide == nil, line.bytes.starts(with: DiffSyntax.newSidePrefix) {
             hunk.heldPair = HunkState.HeldPair(oldSide: pair.oldSide, newSide: line, isColoured: hasColouredSide)
             return
         }
+        let pairUsesHunkUp = hunk.remainingOld == 1 && hunk.remainingNew <= 1
+        let endsHunk = isHunkHeader(original, inColouredFile: pair.isColoured)
+            || pairUsesHunkUp && line.bytes.starts(with: DiffSyntax.hunkPrefix)
         // Events and damage belong to the line they come from, so the
         // number goes back to the pair's lines and forward again.
         lineNumber -= 1
-        guard let newSide = pair.newSide, isHunkHeader(original, inColouredFile: pair.isColoured) else {
+        guard let newSide = pair.newSide, endsHunk else {
             takeAsContent(pair)
             lineNumber += 1
             return dispatch(line)
