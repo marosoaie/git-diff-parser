@@ -125,7 +125,7 @@ What decides it:
   the unspecialized one (stable across 5 interleaved process runs), most
   likely code layout; the measurement rules out "it must be inlinable to
   be fast", not more.
-- **The event layer probably fits the 2.4 gate, but M1 is a lower
+- **The event layer probably fits the performance budget, but M1 is a lower
   bound.** The `ChangedLineNumbers`-equivalent collector on the prototype runs
   within 4–13 % of today's parser, parse only; the library's own facade
   is specialized by whole-module optimization, so variant E (+13 %) is
@@ -199,7 +199,7 @@ public struct LineInfo: Sendable, Equatable {
 }
 ```
 
-**As built (2.6):** `noNewlineAtEndOfFile` takes `endsWithCarriageReturn:`,
+**As built:** `noNewlineAtEndOfFile` takes `endsWithCarriageReturn:`,
 and a ninth event, `noNewlineAtEndOfInput()`, comes last when the input's
 last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
 `LineInfo.hasNoMarker` carry the rest of what rendering back needs (see
@@ -298,7 +298,7 @@ the `index` line (`index 587be6b..5f5521f 100644`); the parser sets
 Change kind, mode change, and binary are orthogonal — a rename can also
 change content and mode — so they are separate properties rather than one
 enum. A type change (file ↔ symlink) needs no case of its own: git emits it
-as a deletion followed by a creation of the same path (confirmed in 2.3 on
+as a deletion followed by a creation of the same path (confirmed on
 a fast-import fixture, where `git apply --summary` reads it the same way).
 
 **Paths.** Where a path comes from matters, because `diff --git a/x b/y` is
@@ -317,7 +317,7 @@ Git paths are bytes. With `core.quotePath` (the default), git quotes
 non-ASCII bytes as octal escapes, and a repository with Latin-1 file names
 yields invalid UTF-8 after unquoting. Today `unquote` decodes lossily, so
 two such paths can collapse into one, and the full model couldn't render
-the input back (2.6).
+the input back.
 
 **Recommendation:** `DiffPath` stores the unquoted bytes and offers
 `description`/`string` (lossy decoding, documented at the declaration) and
@@ -361,7 +361,7 @@ public struct DiffLine: Sendable, Equatable {
 // slice per line would retain the arena once per line and double the record.
 ```
 
-**As built (2.5):** the storage is as sketched — packed records with
+**As built:** the storage is as sketched — packed records with
 offsets into per-file arenas — but `DiffLine` is a value, `info`,
 `content`, and `hasNoNewlineAtEnd`, that the collection `DiffFile.Lines`
 builds on access, with `content` a slice of the file's arena. Nothing
@@ -381,18 +381,18 @@ round-trip exclusions below.
 
 - **`ChangedLineNumbers`**: semantics unchanged (new-side added lines, deleted
   and binary files absent, renamed files under their new path), re-built
-  on events in 2.4. Gate: identical results on every fixture and
+  on events. Gate: identical results on every fixture and
   chunking.
-- **Summary** (2.5): one entry per file — `FileHeader` plus added and
+- **Summary**: one entry per file — `FileHeader` plus added and
   deleted counts. Memory grows with the file count, not the content.
   Oracle: both `--numstat` columns and `--summary`.
-- **Full model** (2.5): `Diff { files: [DiffFile] }`, where `DiffFile`
+- **Full model**: `Diff { files: [DiffFile] }`, where `DiffFile`
   holds the header, its raw header bytes, hunks, lines, binary patch
   lines, and the unrecognized lines at their positions; `Diff` also
   keeps the lines before the first file (a `git show` commit header).
   Memory grows with the diff's content; see D8.
 
-**As built (2.5):** `DiffSummary` has `files` (each a `header`,
+**As built:** `DiffSummary` has `files` (each a `header`,
 `addedLineCount`, and `deletedLineCount`) and `damage`; `Diff` has
 `preamble`, `files`, and `damage`. Both keep every damage report in input
 order, and both list combined files (format `.combined`, no counts, no
@@ -406,7 +406,7 @@ model's counts match numstat.
 
 ### Round-trip
 
-**Round-trip (2.6) needs every byte to land somewhere.** With the design
+**Round-trip needs every byte to land somewhere.** With the design
 above, it does: header blocks (including `Binary files … differ` and
 `GIT binary patch` marker lines) are kept raw, `\r` included; content
 lines keep their CR flag; unrecognized lines keep their position and CR
@@ -420,12 +420,12 @@ byte-identical for git's own output, and excludes, by design:
 - leading zeros in hunk header numbers, which git never writes;
 - input that only parses through recovery (damaged files).
 
-**Found in 2.5:** two details the events didn't carry: a `\r` ending a
+**Event fidelity:** two details the events didn't carry: a `\r` ending a
 `@@` line, and whether the input's last line ended in `\n`. Otherwise
 every byte landed: a throwaway renderer turned the full model of each real
 fixture back into its input byte for byte.
 
-**As built (2.6):** four details close the gaps.
+**As built:** four details close the gaps.
 
 - `HunkHeader.endsWithCarriageReturn`, and the `\r` of a
   `\ No newline at end of file` line
@@ -514,7 +514,7 @@ can't be values.
 ### Carriage returns and the 1 MiB cap (D7)
 
 Both of today's normalizations are invisible to `ChangedLineNumbers`, but the
-full model and the round-trip property (2.6) can't hide them:
+full model and the round-trip property can't hide them:
 
 - **`\r`.** A CRLF file's content lines end in `\r\n` inside the diff;
   stripping the `\r` changes the content and breaks round-tripping, while
@@ -552,10 +552,10 @@ Retaining every line of the kernel diff ([M3](#m3-full-model-memory)):
 file handing out slices on demand (the sketch above). The prototype's line
 record is 40 bytes (1.6M lines = 65 MB); with 32-bit offsets the sketch's
 record is about 24 bytes, at the cost of a per-file 4 GiB limit to check
-(over it, the file is abandoned as damaged). 2.5 documents the result: the full model takes about 2.5×
+(over it, the file is abandoned as damaged). The full model takes about 2.5×
 the diff's size.
 
-**As built (2.5):** hunk line content has its own arena per file, back to
+**As built:** hunk line content has its own arena per file, back to
 back, so a record stores only where its content ends (it starts where the
 previous line's ends): old and new number, that offset, and a flags byte,
 32 bytes with `Int` offsets. With `Int` offsets there is no 4 GiB limit
@@ -612,7 +612,7 @@ not in the result and uses parent *i*'s budget only where column *i* is
 `-`. `ChangedLineNumbers` stays
 empty for merges, deliberately: the skip is documented at the declarations
 (`ChangedLineNumbers`, `DiffEventParser`, `FileHeader.Format.combined`) and in
-the user docs (2.8), pointing callers to
+the user docs, pointing callers to
 `--diff-merges=first-parent` or a three-dot diff (measured: the
 first-parent diff of the same merge yields lines 2 and 4).
 *Trade-off:* "what did the merge resolution add" (lines marked `++`)
@@ -657,7 +657,7 @@ timestamps are stripped, and `diff -ruN old new` yields `new/f.txt` and
   `-N`, from an epoch timestamp standing in for it. `git apply` treats an
   epoch timestamp as `/dev/null` (measured: `git apply --summary -p1` on
   the `diff -ruN` sample prints `create added.txt`, though the timestamp
-  is `1970-01-01 01:00:00` local time). Follow git, so the 2.3 oracle
+  is `1970-01-01 01:00:00` local time). Follow git, so the Git oracle
   agrees: recognize the epoch timestamp, in any time zone offset, as
   creation or deletion.
 - Paths carry the compared directories (`old/`, `new/`) rather than git's
@@ -691,7 +691,7 @@ The following constraints keep damage local.
   header so far, if any), the input line number, the reason, and a
   severity — `.info` for a local recovery (a header line ignored, a hunk
   cut short), `.error` for an abandoned file. The library stays
-  dependency-free; tools such as `steward` log the reports. 2.7 asserts
+  dependency-free; tools such as `steward` log the reports. The mutation suite asserts
   "damage stays inside one file" on these events.
 
 ## Answered questions

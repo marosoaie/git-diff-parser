@@ -29,7 +29,9 @@ The sample matched Git with mnemonic prefixes, histogram diffs, copy
 detection, `--relative=Sources` and `diff.noprefix`. With `--relative=Sources`,
 paths are relative to `Sources`. The sample kept the first directory
 with `diff.noprefix`. See the [prefix heuristic](../Sources/GitDiffKit/FileHeaderParser.swift)
-for ambiguous prefix letters.
+for ambiguous prefix letters. `GitApplyOracleTests` covers prefix,
+histogram and copy-detection variants. The tree comparison expects
+repository-relative paths, so the `--relative` case was checked separately.
 
 ### A1: coloured diffs
 
