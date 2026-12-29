@@ -15,58 +15,22 @@ extension DiffEventParser {
         appendToHeader(line)
     }
 
-    /// The current line as both the current file and the next one read it.
-    /// `prefix` is what it starts with, to at least one of them.
-    func sideLine(_ line: RawLine, prefix: [UInt8]) -> SideLine {
-        guard let original = lineWithColourCodes else { return SideLine(content: line, isColoured: false) }
-        return SideLine(content: line, original: original, isColoured: !original.bytes.starts(with: prefix))
-    }
-
-    /// The current line, `line`, as the second of the pair `oldSide` starts,
-    /// if they are one. A code before either line makes both lose theirs, so
-    /// only here is it clear that `oldSide` is a header line.
-    func newSide(in line: RawLine, after oldSide: SideLine) -> SideLine? {
-        // Rules out most lines after a deletion for the price of a compare.
-        guard line.bytes.first == DiffSyntax.newSidePrefix.first else { return nil }
-        let newSide = sideLine(line, prefix: DiffSyntax.newSidePrefix)
-        let isColoured = oldSide.isColoured || newSide.isColoured
-        guard
-            Self.isLine(line, startingWith: DiffSyntax.newSidePrefix, ignoringColour: isColoured),
-            Self.isLine(oldSide.content, startingWith: DiffSyntax.oldSidePrefix, ignoringColour: isColoured)
-        else { return nil }
-        return newSide
-    }
-
-    /// Whether `line` starts with `prefix`, or would without its colour codes.
-    static func isLine(_ line: RawLine, startingWith prefix: [UInt8], ignoringColour: Bool) -> Bool {
-        let bytes = line.bytes
-        let start = bytes.startIndex
-        // By index, since `zip` and slices cost more, on every deletion.
-        let mismatch = prefix.indices.first { $0 >= bytes.count || bytes[start + $0] != prefix[$0] }
-        guard let mismatch else { return true }
-        // Only a code in the way is worth removing them all.
-        return ignoringColour && mismatch < bytes.count && bytes[start + mismatch] == DiffSyntax.escape
-            && removingColourCodes(from: bytes).starts(with: prefix)
-    }
+    /// Whether codes were removed from either line of the `---`/`+++` pair
+    /// that the current line completes.
+    var hasColouredSide: Bool { lastLineWithColourCodes >= lineNumber - 1 }
 
     /// Ends the current file and opens a plain diff's header block at its
     /// `---`/`+++` pair, whose second line is the current one.
-    mutating func startPlainFile(oldSide: SideLine, newSide: SideLine) {
+    mutating func startPlainFile(oldSide: RawLine, newSide: RawLine, isColoured: Bool) {
         endFile()
-        isInColouredFile = oldSide.isColoured || newSide.isColoured
+        isInColouredFile = isColoured
         rawHeader.removeAll(keepingCapacity: true)
         header = HeaderBlock(parser: FileHeaderParser())
         // The old side was read a line ago, so its damage belongs there.
         lineNumber -= 1
-        _ = continueHeader(headerLine(oldSide))
+        _ = continueHeader(oldSide)
         lineNumber += 1
-        _ = continueHeader(headerLine(newSide))
-    }
-
-    /// `side` as the file it starts reads it: without codes if either line
-    /// of the pair makes the file coloured, and as it came otherwise.
-    private mutating func headerLine(_ side: SideLine) -> RawLine {
-        isInColouredFile ? removingColour(from: side.content) : side.original ?? side.content
+        _ = continueHeader(newSide)
     }
 
     /// Feeds a line to the open header block. Returns whether the line was

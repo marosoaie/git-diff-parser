@@ -34,14 +34,14 @@ extension DiffEventParser {
     /// the hunk and is read again outside it. A corrupted count that has
     /// room for the next file's header can't swallow it either: a `diff `
     /// line ends the hunk, and so does a plain diff's `---`/`+++` pair (see
-    /// `settleHeldPair(before:)`).
+    /// `settleHeldPair(before:asItCame:)`).
     ///
     /// One flat switch on the marker byte (complexity above the lint
     /// threshold): it runs for every content line, and splitting it would
     /// add a call per line on the hottest path.
     mutating func processHunkLine(_ line: RawLine) { // swiftlint:disable:this cyclomatic_complexity
         if hunk.heldPair != nil {
-            return settleHeldPair(before: line)
+            return settleHeldPair(before: line, asItCame: line)
         }
         let bytes = line.bytes
         switch bytes.first {
@@ -52,11 +52,9 @@ extension DiffEventParser {
             hunk.remainingNew -= 1
         case UInt8(ascii: "-"):
             guard hunk.remainingOld > 0 else { return endHunkEarly(line) }
-            if
-                Self.isLine(line, startingWith: DiffSyntax.oldSidePrefix, ignoringColour: true),
-                !hunk.lacksOneLineOnEachSide {
+            if bytes.starts(with: DiffSyntax.oldSidePrefix), !hunk.lacksOneLineOnEachSide {
                 // The next file's header, if the hunk was cut short.
-                hunk.heldPair = HunkState.HeldPair(oldSide: sideLine(line, prefix: DiffSyntax.oldSidePrefix))
+                hunk.heldPair = HunkState.HeldPair(oldSide: line)
                 return
             }
             emitDeletion(line)
@@ -85,44 +83,40 @@ extension DiffEventParser {
     /// Settles what the held `--- ` line is at `line`, the one after it; a
     /// `+++ ` line is held as well, and settles both one line later.
     ///
-    /// The pair can be a deletion and an addition. Before a `@@ -` line,
-    /// which is never content, it's the next file's header.
-    private mutating func settleHeldPair(before line: RawLine) {
-        guard let pair = hunk.heldPair else { return }
-        if pair.newSide == nil, let newSide = newSide(in: line, after: pair.oldSide) {
-            hunk.heldPair?.newSide = newSide
+    /// The pair can be a deletion and an addition. Before a `@@` line, which
+    /// is never content, it's the next file's header, and all goes on as if
+    /// the hunk had ended before it. That file may read colour codes
+    /// differently, so it gets the `@@` line as it came.
+    mutating func settleHeldPair(before line: RawLine, asItCame original: RawLine) {
+        guard let pair = hunk.heldPair.take() else { return }
+        if pair.newSide == nil, line.bytes.starts(with: DiffSyntax.newSidePrefix) {
+            hunk.heldPair = HunkState.HeldPair(oldSide: pair.oldSide, newSide: line, isColoured: hasColouredSide)
             return
         }
         // Events and damage belong to the line they come from, so the
         // number goes back to the pair's lines and forward again.
         lineNumber -= 1
-        guard
-            let newSide = pair.newSide,
-            Self.isLine(line, startingWith: HunkHeader.opening, ignoringColour: pair.isColoured)
-        else {
-            takeHeldPairAsContent()
+        guard let newSide = pair.newSide, line.bytes.starts(with: DiffSyntax.hunkPrefix) else {
+            takeAsContent(pair)
             lineNumber += 1
             return dispatch(line)
         }
-        hunk.heldPair = nil
         lineNumber -= 1
         endHunkCutShort()
         lineNumber += 1
-        startPlainFile(oldSide: pair.oldSide, newSide: newSide)
-        // From the top, since the next file reads its own colour codes.
-        processLine(lineWithColourCodes ?? line)
+        startPlainFile(oldSide: pair.oldSide, newSide: newSide, isColoured: pair.isColoured)
+        processLine(original)
     }
 
-    /// Takes the held lines, if any, as the hunk's content. The last of them
-    /// is the current line.
-    mutating func takeHeldPairAsContent() {
-        guard let pair = hunk.heldPair.take() else { return }
-        guard let newSide = pair.newSide else { return emitDeletion(pair.oldSide.content) }
+    /// Takes a held pair as the hunk's content. Its last line is the current
+    /// one.
+    mutating func takeAsContent(_ pair: HunkState.HeldPair) {
+        guard let newSide = pair.newSide else { return emitDeletion(pair.oldSide) }
         lineNumber -= 1
-        emitDeletion(pair.oldSide.content)
+        emitDeletion(pair.oldSide)
         lineNumber += 1
         // The deletion may have been the hunk's last line.
-        dispatch(newSide.content)
+        dispatch(newSide)
     }
 
     private mutating func reportInHunk(_ reason: DamageReport.Reason) {

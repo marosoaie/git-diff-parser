@@ -227,7 +227,7 @@ last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
 - **When a file ends**: `endFile` fires when the next file starts (a
   `diff ` line; or, in plain `diff -u` output that has no `diff ` lines,
   a `--- `/`+++ ` pair after the current file's hunks, or a pair and a
-  `@@ -` line inside a hunk that was cut short), at `finalize()`,
+  `@@` line inside a hunk that was cut short), at `finalize()`,
   and when a damaged file is abandoned. Every
   `beginFile` gets its `endFile`, so collectors never track boundaries
   themselves.

@@ -7,13 +7,15 @@ extension DiffEventParser {
         guard plain.isTerminated || !plain.bytes.isEmpty || plain.endsWithCarriageReturn else {
             endsWithColourCodesAlone = true
             lineNumber -= 1
-            takeHeldPairAsContent()
+            if let pair = hunk.heldPair.take() { takeAsContent(pair) }
             lineNumber += 1
             return
         }
-        lineWithColourCodes = plain.bytes.count == line.bytes.count ? nil : line
-        dispatch(plain)
-        lineWithColourCodes = nil
+        if hunk.heldPair != nil {
+            settleHeldPair(before: plain, asItCame: line)
+        } else {
+            dispatch(plain)
+        }
     }
 
     /// `line` without git's colour codes, so a coloured diff parses as a

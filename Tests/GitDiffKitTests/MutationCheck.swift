@@ -24,8 +24,7 @@ struct MutationCheck {
     struct LineEvents {
         var events: [EventRecorder.Event]
         var eventsBeforeLine: [Int]
-        /// How many lines of a hunk were held back there, to see what
-        /// follows them.
+        /// How many lines were held back there, to see what follows them.
         var heldLinesBeforeLine: [Int]
     }
 
@@ -59,7 +58,8 @@ struct MutationCheck {
         for line in window.lines {
             parser.consume(window.bytes[line])
             result.eventsBeforeLine.append(parser.consumer.events.count)
-            result.heldLinesBeforeLine.append(parser.hunk.heldPair.map { $0.newSide == nil ? 1 : 2 } ?? 0)
+            let heldInHunk = parser.hunk.heldPair.map { $0.newSide == nil ? 1 : 2 } ?? 0
+            result.heldLinesBeforeLine.append(parser.pendingOldSide == nil ? heldInHunk : 1)
         }
         result.events = parser.finalize().events
         return result

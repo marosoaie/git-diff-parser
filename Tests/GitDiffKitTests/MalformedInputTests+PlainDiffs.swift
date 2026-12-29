@@ -95,7 +95,7 @@ extension MalformedInputTests {
     }
 
     @Test(
-        "a plain file after a hunk cut short keeps or loses its colour codes as it does alone",
+        "a plain file after a hunk cut short reads its colour codes as it does after a complete hunk",
         arguments: [
             ColouredDiffTests.coloured.split(separator: "\n").dropFirst(2).joined(separator: "\n"),
             ColouredDiffTests.plainWithCodes[1],
@@ -107,12 +107,16 @@ extension MalformedInputTests {
         ],
     )
     func colouredPlainFile(next: String) {
-        let first = Self.cutShort(old: 2, new: 2)
-        let coloured = first.split(separator: "\n").map { "\u{1B}[1m\($0)\u{1B}[m\n" }.joined()
-        [first, coloured].forEach { first in
-            let diff = Diff(diff: first + next)
-            #expect(Self.reasons(in: diff) == [.hunkCutShort])
-            #expect(diff.files.last == Diff(diff: next).files.first)
+        [false, true].forEach { isColoured in
+            let files = [0, 2].map { missing in
+                let first = Self.cutShort(old: missing, new: missing)
+                let coloured = first.split(separator: "\n").map { "\u{1B}[1m\($0)\u{1B}[m\n" }.joined()
+                let diff = Diff(diff: (isColoured ? coloured : first) + next)
+                #expect(Self.reasons(in: diff) == (missing == 0 ? [] : [.hunkCutShort]))
+                #expect(diff.files.count == 2)
+                return diff.files.last
+            }
+            #expect(files[0] == files[1])
         }
     }
 
@@ -132,61 +136,6 @@ extension MalformedInputTests {
         #expect(Self.reasons(in: diff) == [.hunkCutShort, .malformedHunkHeader])
         #expect(diff.files.map { $0.header.newPath?.string } == ["x", "y"])
         #expect(diff.files.allSatisfy { $0.lines.isEmpty })
-    }
-
-    @Test(
-        "a plain file keeps the codes in its path after a coloured file",
-        arguments: ["@@ -1 +1 @@\n-a\n+b\n", "@@ -1,3 +1,3 @@\n"],
-    )
-    func codesInPathAfterColouredFile(hunk: String) {
-        let next = "--- a/lo\u{1B}[mg\n+++ b/lo\u{1B}[mg\n@@ -0,0 +1 @@\n+red\u{1B}[m\n"
-        let diff = Diff(diff: "\u{1B}[m--- a/x\n+++ b/x\n" + hunk + next)
-        #expect(diff.files.count == 2)
-        #expect(diff.files.last == Diff(diff: next).files.first)
-    }
-
-    @Test(
-        "a code before either header line colours a plain file, so both lines lose theirs, wherever the file is",
-        arguments: [
-            "\u{1B}[1m--- a/y\n+++ /dev/null\u{1B}[m\n@@ -1 +0,0 @@\n-z\n",
-            "--- /dev/null\u{1B}[m\n\u{1B}[1m+++ b/y\u{1B}[m\n@@ -0,0 +1 @@\n+z\n",
-            // Only without its code is the other line a header line.
-            "\u{1B}[1m--- a/y\n+++\u{1B}[m b/y\n@@ -8,0 +9 @@\n+z\n",
-            "---\u{1B}[m a/y\n\u{1B}[1m+++ b/y\n@@ -8,0 +9 @@\n+z\n",
-        ],
-    )
-    func halfColouredPair(file: String) {
-        let plain = file.replacing(/\u{1B}\[\d*m/, with: "")
-        let before = "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n"
-        ["", before, "\u{1B}[m" + before, Self.cutShort(old: 2, new: 2)].forEach { before in
-            #expect(Diff(diff: before + file).files.last == Diff(diff: plain).files.first)
-        }
-    }
-
-    @Test("a code between a header line's dashes goes after a coloured file, so the diff renders back to itself")
-    func codeInsideMarker() {
-        let coloured = "\u{1B}[m--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n"
-        let diff = Diff(diff: coloured + "-\u{1B}[m-- a/y\n+++ b/y\n@@ -0,0 +1 @@\n+z\n")
-        #expect(diff.damage.isEmpty)
-        #expect(diff.files.map { $0.header.newPath?.string } == ["x", "y"])
-        #expect(Diff.of([UInt8](rendering: diff)) == diff)
-    }
-
-    @Test("a code between a header line's dashes stays right after another header, so the diff renders back to itself")
-    func codeInsideMarkerAfterHeader() {
-        let diff = Diff(diff: "diff --git a/x b/x\n---\u{1B}[m a/y\n\u{1B}[m+++ b/y\n")
-        #expect(diff.files.count == 1)
-        #expect(Diff.of([UInt8](rendering: diff)) == diff)
-    }
-
-    @Test("a last line that the line cap cuts right after its colour codes is dropped, so the diff renders back to itself")
-    func lastLineCutAfterCodes() {
-        let options = ParsingOptions(maximumLineLength: 3)
-        var parser = DiffEventParser<Diff.Collector>(options: options)
-        parser.consume("a\n\u{1B}[mz")
-        let diff = parser.finalize().diff
-        #expect(diff.preamble.map(\.content) == [[UInt8(ascii: "a")]])
-        #expect(Diff.of([UInt8](rendering: diff)) == diff)
     }
 
     @Test("looking at the line after a coloured deletion and addition doesn't colour the file it starts")
@@ -212,15 +161,10 @@ extension MalformedInputTests {
         var parser = DiffEventParser(consumer: EventRecorder())
         parser.consume("text\n--- a/x\n")
         // A slice of the chunk would keep the chunk's indices.
-        #expect(parser.pendingOldSide?.content.bytes.startIndex == 0)
+        #expect(parser.pendingOldSide?.bytes.startIndex == 0)
         parser.consume("+++ b/x\n@@ -1,2 +1,2 @@\n--- old\n+++ new\n")
-        #expect(parser.hunk.heldPair?.oldSide.content.bytes.startIndex == 0)
-        #expect(parser.hunk.heldPair?.newSide?.content.bytes.startIndex == 0)
-        // A line that held no codes isn't kept twice.
-        var coloured = DiffEventParser(consumer: EventRecorder())
-        coloured.consume("\u{1B}[m--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n--- old\n+++ n\u{1B}[mew\n")
-        #expect(coloured.hunk.heldPair?.oldSide.original == nil)
-        #expect(coloured.hunk.heldPair?.newSide?.original != nil)
+        #expect(parser.hunk.heldPair?.oldSide.bytes.startIndex == 0)
+        #expect(parser.hunk.heldPair?.newSide?.bytes.startIndex == 0)
     }
 
     @Test("a line that starts with a backslash and no space isn't a no-newline marker right after a hunk either")

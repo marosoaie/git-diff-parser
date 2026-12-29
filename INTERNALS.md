@@ -83,7 +83,7 @@ A hunk's counts say where it ends, so a count that is too large would let
 it take the next file's header for content. A `diff ` line ends any hunk.
 A plain `diff -u` has none, and its `---` and `+++` lines also read as a
 deletion and an addition, so the parser holds such a pair back until the
-line after it. A `@@ -` line there can't be content, so the pair starts a
+line after it. A `@@` line there can't be content, so the pair starts a
 file, unless it's exactly what the hunk still lacks and nothing in the
 hunk was damaged: that hunk is complete, as `git apply` reads it.
 

@@ -93,17 +93,24 @@ struct MutationTests {
         _ = try MutationCheck.make(window).get()
     }
 
-    @Test("damage may be on a held line right before the edit that turns it into a header, but on no other line")
-    func damageOnHeldLines() throws {
-        let window = DiffWindow(Array(Self.headerLikeContent.utf8))
+    @Test(
+        "damage may be on a held line right before the edit that turns it into a header, but on no other line",
+        arguments: [
+            // Without its space, the `@@` line follows a header pair.
+            (headerLikeContent, 8, DamageReport.Reason.hunkCutShort, 6),
+            // Without its `X`, the `+++` line completes one without an old path.
+            ("diff --git a/x b/x\n@@ -0,0 +1 @@\n+x\n--- \nX+++ b/y\n", 5, .ignoredHeaderValue, 4),
+        ],
+    )
+    func damageOnHeldLines(text: String, editedLine: Int, reason: DamageReport.Reason, damagedLine: Int) throws {
+        let window = DiffWindow(Array(text.utf8))
         let check = try MutationCheck.make(window).get()
-        // Without its space, the `@@` line follows a header pair.
-        let edited = window.lines[7].lowerBound
-        let mutation = Mutation(kind: .bytesDeleted, range: edited..<(edited + 1), replacement: [])
+        let start = window.lines[editedLine - 1].lowerBound
+        let mutation = Mutation(kind: .bytesDeleted, range: start..<(start + 1), replacement: [])
         var generator = SplitMix64(seed: 0)
         let damage = DiffSummary(diff: mutation.applied(to: window.bytes)).damage
-        #expect(damage.map(\.reason) == [.hunkCutShort])
-        #expect(damage.map(\.lineNumber) == [6])
+        #expect(damage.map(\.reason) == [reason])
+        #expect(damage.map(\.lineNumber) == [damagedLine])
         #expect(check.failures(of: mutation, using: &generator) == [])
     }
 

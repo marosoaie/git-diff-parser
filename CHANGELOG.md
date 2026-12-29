@@ -27,12 +27,6 @@ follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
 - In a hunk, or right after one, a line that starts with a backslash but
   no space after it is no longer taken for `\ No newline at end of file`.
   Combined diffs' hunks, which are only counted, aren't affected.
-- After a coloured file, a plain `diff -u` file keeps the colour codes in
-  the text of its `---` and `+++` lines, such as in its path, and no longer
-  counts as coloured because of them.
-- When only one of a plain `diff -u` file's `---` and `+++` lines starts
-  with a colour code, the codes in the other one are removed too, as in the
-  file's other lines.
 
 ## 0.4.0 — 2026-11-20
 
