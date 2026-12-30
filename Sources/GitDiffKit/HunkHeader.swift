@@ -47,9 +47,13 @@ public struct HunkHeader: Sendable, Equatable {
     static let maxLineNumber = 1 << 48
 
     /// Parses `@@ -oldStart[,oldCount] +newStart[,newCount] @@heading`,
-    /// returning the header and the heading's bytes.
-    static func parse(_ line: ArraySlice<UInt8>) -> (header: HunkHeader, heading: ArraySlice<UInt8>)? {
-        var cursor = HunkHeaderCursor(line: line)
+    /// returning the header and the heading's bytes. A start over the
+    /// upper bound rejects the header, unless `cappingStarts`.
+    static func parse(
+        _ line: ArraySlice<UInt8>,
+        cappingStarts: Bool = false,
+    ) -> (header: HunkHeader, heading: ArraySlice<UInt8>)? {
+        var cursor = HunkHeaderCursor(line: line, capsStarts: cappingStarts)
         guard
             cursor.expect(Self.opening),
             let old = cursor.range(),
@@ -96,10 +100,12 @@ public struct HunkHeader: Sendable, Equatable {
 /// Reads a hunk header's fields left to right, private to this parser.
 private struct HunkHeaderCursor { // swiftlint:disable:this one_declaration_per_file
     let line: ArraySlice<UInt8>
+    let capsStarts: Bool
     var index: ArraySlice<UInt8>.Index
 
-    init(line: ArraySlice<UInt8>) {
+    init(line: ArraySlice<UInt8>, capsStarts: Bool = false) {
         self.line = line
+        self.capsStarts = capsStarts
         index = line.startIndex
     }
 
@@ -119,7 +125,7 @@ private struct HunkHeaderCursor { // swiftlint:disable:this one_declaration_per_
 
     /// `start[,count]`; a missing count is 1.
     mutating func range() -> DeclaredRange? {
-        guard let start = number() else { return nil }
+        guard let start = number(isCapped: capsStarts) else { return nil }
         guard index < line.endIndex, line[index] == UInt8(ascii: ",") else {
             return DeclaredRange(start: start, count: 1, countIsImplicit: true)
         }
@@ -127,7 +133,7 @@ private struct HunkHeaderCursor { // swiftlint:disable:this one_declaration_per_
         return number().map { DeclaredRange(start: start, count: $0, countIsImplicit: false) }
     }
 
-    private mutating func number() -> Int? {
+    private mutating func number(isCapped: Bool = false) -> Int? {
         let digits = UInt8(ascii: "0")...UInt8(ascii: "9")
         var value = 0
         var sawDigit = false
@@ -138,7 +144,10 @@ private struct HunkHeaderCursor { // swiftlint:disable:this one_declaration_per_
             value = value * 10 + Int(line[index] - UInt8(ascii: "0"))
             // Capped well below Int.max so downstream line arithmetic
             // (numbers += 1, range merging) can never overflow either.
-            guard value <= HunkHeader.maxLineNumber else { return nil }
+            if value > HunkHeader.maxLineNumber {
+                guard isCapped else { return nil }
+                value = HunkHeader.maxLineNumber
+            }
             sawDigit = true
             index += 1
         }

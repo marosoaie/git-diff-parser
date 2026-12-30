@@ -19,15 +19,23 @@ extension DiffEventParser {
     /// that the current line completes.
     var hasColouredSide: Bool { lastLineWithColourCodes >= lineNumber - 1 }
 
-    /// Ends the current file and opens a plain diff's header block at its
-    /// `---`/`+++` pair, whose second line is the current one.
+    /// Whether the open header block, or else the file, is a combined
+    /// diff's.
+    var isInCombinedFile: Bool { header?.parser.isCombined ?? file.isCombined }
+
+    /// Ends the current hunk and file, and opens a plain diff's header block
+    /// at its `---`/`+++` pair, whose second line is the current one.
     mutating func startPlainFile(oldSide: RawLine, newSide: RawLine, isColoured: Bool) {
+        // The old side was read a line ago, so its damage belongs there, and
+        // that of the hunk it ends.
+        lineNumber -= 1
+        if hunk.isOpen {
+            endHunkCutShort()
+        }
         endFile()
         isInColouredFile = isColoured
         rawHeader.removeAll(keepingCapacity: true)
         header = HeaderBlock(parser: FileHeaderParser())
-        // The old side was read a line ago, so its damage belongs there.
-        lineNumber -= 1
         _ = continueHeader(oldSide)
         lineNumber += 1
         _ = continueHeader(newSide)
@@ -86,11 +94,15 @@ extension DiffEventParser {
     /// Opens the file a finished header block describes and sends
     /// `beginFile`; `line` is the line that ended the block, if any.
     mutating func deliverHeader(_ block: HeaderBlock, isBinary: Bool, endingAt line: RawLine?) {
+        isInGitFile = block.parser.format == .git
         isInOneSidedFile = block.parser.isOneSided
+        // To `git apply`, a `diff --git` line alone is text, and so is what
+        // follows a binary marker.
+        hunkGap = isBinary || block.lineCount < 2 ? .text : .empty
         guard !block.isAbandoned else {
             // `.abandoned` counts hunks as `@@` ones, which a combined
-            // file's `@@@` hunks aren't: their columns could fake a file.
-            file = block.parser.isCombined ? .skippingToNextDiffLine : .abandoned
+            // file's `@@@` hunks aren't.
+            file = block.parser.isCombined ? .skippingCombined : .abandoned
             return
         }
         let fileHeader: FileHeader
@@ -98,7 +110,7 @@ extension DiffEventParser {
             let parents = Self.parentCount(of: block.parser, endingAt: line)
             guard parents <= DiffSyntax.maximumParents else {
                 report(.tooManyParents, file: block.parser.header(isBinary: isBinary, parents: parents))
-                file = .skippingToNextDiffLine
+                file = .skippingCombined
                 return
             }
             fileHeader = block.parser.header(isBinary: isBinary, parents: parents)

@@ -31,24 +31,11 @@ extension MalformedInputTests {
         diff.damage.map(\.reason)
     }
 
-    /// `git apply`'s counts for `diff`, or nil if it rejects the diff.
-    private static func gitNumstat(of diff: String) throws -> [GitApply.NumstatEntry]? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).diff")
-        defer { try? FileManager.default.removeItem(at: url) }
-        try Data(diff.utf8).write(to: url)
-        do {
-            return try GitApply.numstat(forDiffAt: url)
-        } catch let error as FixtureError where error.description.contains("exited with 128 ") {
-            // Git's status for a patch it can't read, not for one it can't run.
-            return nil
-        }
-    }
-
     @Test("a plain file after a hunk with too large counts reads as it does alone", arguments: 0...3, 0...3)
     func plainFileAfterCutShortHunk(missingOld: Int, missingNew: Int) throws {
         let text = Self.cutShort(old: missingOld, new: missingNew) + Self.nextFile
         let diff = Diff.of(Array(text.utf8))
-        if let numstat = try Self.gitNumstat(of: text) {
+        if let numstat = try GitApply.numstat(ofDiff: text) {
             // Either the counts are right, or both are one too large: then the
             // `---` and `+++` lines complete the hunk, and nothing is damaged.
             #expect(missingOld == missingNew && missingOld < 2)
@@ -103,15 +90,13 @@ extension MalformedInputTests {
             "--- a/x\n+++ \"/dev/null\"\n",
             "--- a/x\t1970-01-01 00:00:00.000000000 +0000\n+++ b/x\n",
             "--- \"/dev/null\"\t1970-01-01 00:00:00.000000000 +0000\n+++ b/x\n",
-            "diff --git a/x b/x\n--- /dev/null\n+++ b/x\n",
-            "diff --git a/x b/x\n--- a/x\n+++ /dev/null\n",
-            "diff --git a/x b/x\nnew file mode 100644\n--- /dev/null\n+++ b/x\n",
-            "diff --git a/x b/x\ndeleted file mode 100644\n--- a/x\n+++ /dev/null\n",
+            "diff -u a/x b/x\n--- /dev/null\n+++ b/x\n",
+            "diff -u a/x b/x\n--- a/x\n+++ /dev/null\n",
         ],
     )
     func plainFileAfterOneSidedFile(header: String) throws {
         let text = header + "@@ -1 +1 @@\n" + Self.nextFile
-        let isTaken = try Self.gitNumstat(of: text) != nil
+        let isTaken = try GitApply.numstat(ofDiff: text) != nil
         let diff = Diff(diff: text)
         #expect(Self.reasons(in: diff) == (isTaken ? [] : [.hunkCutShort]))
         #expect(diff.files.count == (isTaken ? 1 : 2))
@@ -138,12 +123,11 @@ extension MalformedInputTests {
         }
     }
 
-    @Test("a plain file is found after a hunk cut short in a git file, in an abandoned file, or in no file")
+    @Test("a plain file is found after a hunk cut short in an abandoned file, or in no file")
     func plainFileAfterOtherHunks() {
         let hunk = "@@ -1,5 +1,5 @@\n one\n"
         let longPath = String(repeating: "x", count: ParsingOptions.fullModel.maximumLineLength / 32)
         let damaged: [(start: String, reasons: [DamageReport.Reason])] = [
-            ("diff --git a/x b/x\n--- a/x\n+++ b/x\n", [.hunkCutShort]),
             ("--- a/\(longPath)\n+++ b/x\n", [.headerTooLarge]),
             ("", [.hunkWithoutFile]),
         ]
@@ -181,7 +165,7 @@ extension MalformedInputTests {
         }
     }
 
-    @Test("a hunk header ends the hunk even if only the file before it, not the next one, is coloured")
+    @Test("a file whose hunk header has a colour code reads as coloured if the file before it is")
     func hunkHeaderReadAsColoured() {
         let diff = Diff(diff: """
             \u{1B}[m--- a/x
@@ -193,10 +177,9 @@ extension MalformedInputTests {
             +z
 
             """)
-        // The second file isn't coloured, so its hunk header is damaged.
-        #expect(Self.reasons(in: diff) == [.hunkCutShort, .malformedHunkHeader])
+        #expect(Self.reasons(in: diff) == [.hunkCutShort])
         #expect(diff.files.map { $0.header.newPath?.string } == ["x", "y"])
-        #expect(diff.files.allSatisfy { $0.lines.isEmpty })
+        #expect(diff.files.map(\.lines.count) == [0, 1])
     }
 
     @Test("looking at the line after a coloured deletion and addition doesn't colour the file it starts")
@@ -230,10 +213,10 @@ extension MalformedInputTests {
         var parser = DiffEventParser(consumer: EventRecorder())
         parser.consume("text\n--- a/x\n")
         // A slice of the chunk would keep the chunk's indices.
-        #expect(parser.pendingOldSide?.bytes.startIndex == 0)
+        #expect(parser.heldPair?.oldSide.bytes.startIndex == 0)
         parser.consume("+++ b/x\n@@ -1,2 +1,2 @@\n--- old\n+++ new\n")
-        #expect(parser.hunk.heldPair?.oldSide.bytes.startIndex == 0)
-        #expect(parser.hunk.heldPair?.newSide?.bytes.startIndex == 0)
+        #expect(parser.heldPair?.oldSide.bytes.startIndex == 0)
+        #expect(parser.heldPair?.newSide?.bytes.startIndex == 0)
     }
 
     @Test("a line that starts with a backslash and no space isn't a no-newline marker right after a hunk either")
@@ -266,7 +249,7 @@ extension MalformedInputTests {
         #expect([UInt8](rendering: diff) == bytes)
         #expect(ChangedLineNumbers(diff: text).files["one.txt"]?.allLineNumbers ?? [] == added)
         // git takes a last line without a newline for a truncated one.
-        let numstat = try #require(try Self.gitNumstat(of: text.hasSuffix("\n") ? text : text + "\n"))
+        let numstat = try #require(try GitApply.numstat(ofDiff: text.hasSuffix("\n") ? text : text + "\n"))
         #expect(GitApply.numstat(of: DiffSummary(diff: text).files) == numstat)
         #expect(Diff.of(bytes, chunkSize: 1) == diff)
     }

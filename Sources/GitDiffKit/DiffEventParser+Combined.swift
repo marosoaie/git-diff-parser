@@ -1,6 +1,8 @@
 /// Combined diffs (`diff --cc`, `diff --combined`) are skipped (D9): their
 /// hunks are only counted, so their content can't be read as headers or
-/// as another file's lines.
+/// as another file's lines. A `---`/`+++` pair is held back wherever it
+/// is, since the `@@ -` line of a plain diff's file can follow it: no line
+/// of a combined diff starts that way.
 ///
 /// A combined hunk line has one marker column per parent. The counting
 /// rule: a line with a `-` column isn't in the result and uses up parent
@@ -24,6 +26,17 @@ extension DiffEventParser {
     }
 
     mutating func processCombinedHunkLine(_ line: RawLine) {
+        if heldPair != nil {
+            return settleHeldPair(before: line, asItCame: line)
+        }
+        if line.bytes.starts(with: DiffSyntax.oldSidePrefix) {
+            heldPair = HeldPair(oldSide: line)
+        } else {
+            countCombinedLine(line)
+        }
+    }
+
+    mutating func countCombinedLine(_ line: RawLine) {
         let bytes = line.bytes
         if bytes.starts(with: DiffSyntax.diffPrefix) {
             return endHunkEarly(line)

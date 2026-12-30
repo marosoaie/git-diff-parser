@@ -216,7 +216,8 @@ last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
 - **When a file ends**: `endFile` fires when the next file starts (a
   `diff ` line; or, in plain `diff -u` output that has no `diff ` lines,
   a `--- `/`+++ ` pair after the current file's hunks, or a pair and a
-  `@@` line inside a hunk that was cut short), at `finalize()`,
+  `@@ -` line inside a hunk that was cut short or after a combined diff's
+  `diff ` line), at `finalize()`,
   and when a damaged file is abandoned. Every
   `beginFile` gets its `endFile`, so collectors never track boundaries
   themselves.
@@ -606,7 +607,9 @@ side only (new path, mode, and object ID; the per-parent values stay in
 the raw header bytes). Cap N at 64 (git's own octopus merges stay far
 below it); a larger N abandons the file as damaged. Then
 consume `@@@` hunks by counting their declared ranges, and emit no line
-events. The counting rule, checked against the example: a line with no
+events. A `---`/`+++` pair right before a `@@ -` line, which no combined
+diff holds, starts a plain diff's file. The counting rule, checked
+against the example: a line with no
 `-` column is in the result and uses the new side's budget, plus parent
 *i*'s budget wherever column *i* is a space; a line with a `-` column is
 not in the result and uses parent *i*'s budget only where column *i* is

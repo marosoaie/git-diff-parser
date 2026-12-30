@@ -11,14 +11,14 @@ enum FileState: Sendable {
     /// file, and every line is dropped until the next file starts.
     case abandoned
     /// A damaged combined file (too many parents, or a header over its
-    /// bounds), whose hunks aren't counted: every line up to the next
-    /// `diff ` line is dropped.
-    case skippingToNextDiffLine
+    /// bounds), whose hunks aren't counted: every line is dropped until the
+    /// next file starts.
+    case skippingCombined
 
     var header: FileHeader? {
         switch self {
         case .open(let header), .combined(let header, _): header
-        case .none, .abandoned, .skippingToNextDiffLine: nil
+        case .none, .abandoned, .skippingCombined: nil
         }
     }
 
@@ -26,12 +26,15 @@ enum FileState: Sendable {
     var hasBegun: Bool { header != nil }
 
     var isCombined: Bool {
-        if case .combined = self { true } else { false }
+        switch self {
+        case .combined, .skippingCombined: true
+        case .none, .open, .abandoned: false
+        }
     }
 
     var dropsLines: Bool {
         switch self {
-        case .abandoned, .skippingToNextDiffLine: true
+        case .abandoned, .skippingCombined: true
         case .none, .open, .combined: false
         }
     }

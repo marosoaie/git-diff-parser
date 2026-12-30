@@ -83,19 +83,36 @@ A hunk's counts say where it ends, so a count that is too large would let
 it take the next file's header for content. A `diff ` line ends any hunk.
 A plain `diff -u` has none, and its `---` and `+++` lines also read as a
 deletion and an addition, so the parser holds such a pair back until the
-line after it. A `@@` line there can't be content, so the pair starts a
+line after it. A `@@ -` line there can't be content, so the pair starts a
 file, unless it's exactly what the hunk still lacks: that hunk is
 complete, as `git apply` reads it. The counts of a hunk with a damaged
 line, or with lines on both sides of a file that git takes as new or
 deleted, don't show that. (`git apply` also rejects a no-newline marker
 under 12 bytes; the parser takes any, so it's not a damaged line.)
 
+Counts that are too small, or a hunk header that can't be read, do the
+opposite: they leave the hunk's lines outside it, where a deletion and an
+addition can read as a file's header. So the parser holds a pair back
+there too, and it starts a file only before a `@@ -` line, as in `git
+apply`. After a plain diff's file, or before any file, the pair is enough
+by itself, so a file isn't lost when its own hunk header is damaged,
+unless only content lines are between it and the last hunk. A git diff's
+files start at a `diff ` line, so in one a pair is content inside any
+hunk, and anywhere after a hunk header that `git apply` rejects, up to
+the next hunk or `diff ` line. That gives up a plain diff's file right
+after such damage; `git apply` rejects those inputs as a whole. If a
+hunk's counts are too small and what they leave out ends in a deletion
+and an addition like that, right before the next hunk, nothing tells them
+from a file, for `git apply` either.
+
 Combined diffs (`diff --cc`/`--combined`) are recognized and skipped: each
 file gets `beginFile` with format `.combined(parents:)` and `endFile`, while
 its hunks are only counted, against one budget per parent, so their content
 can't be mistaken for headers or another file's lines. An abandoned combined
 file (too many parents, or a header over its bounds) can't be counted, so
-everything up to the next `diff ` line is dropped instead.
+everything up to the next file is dropped instead. No line of a combined
+diff starts with `@@ -`, so a `---`/`+++` pair right before one starts a
+plain diff's file wherever it is, and a stray `diff --cc` line hides none.
 
 Plain `diff -N` output marks a missing file with a Unix-epoch timestamp;
 as `git apply` does, an epoch on the old side makes the file an addition
@@ -107,15 +124,16 @@ Coloured output (`--color`, `color.ui=always`) loses its SGR escape
 codes before dispatch. A line is stripped if its first byte is `ESC`, so
 a plain diff pays one compare per line, or if it's in a file whose first
 line, or either line of a plain diff's `---`/`+++` pair, had codes,
-since git ends even context lines with a reset. A `diff ` line that ends
-with that reset is stripped when its file starts, since with
-`color.diff.meta=normal` the reset is its only code. A CRLF line's `\r`,
-which git writes before that reset, is moved back to the line ending.
-Codes alone after the last newline are dropped, so the input ends at that
-newline: as an empty unterminated line they'd render as nothing. In
-a plain diff only commit text or damage can start a line with `ESC`, so
-the codes a file's content holds are kept; a coloured line's own codes go
-with git's.
+since git ends even context lines with a reset. (So does a hunk header
+with codes right after such a pair, if the file before it was coloured.)
+A `diff ` line that ends with that reset is stripped when its file
+starts, since with `color.diff.meta=normal` the reset is its only code.
+A CRLF line's `\r`, which git writes before that reset, is moved back to
+the line ending. Codes alone after the last newline are dropped, so the
+input ends at that newline: as an empty unterminated line they'd render
+as nothing. In a plain diff only commit text or damage can start a line
+with `ESC`, so the codes a file's content holds are kept; a coloured
+line's own codes go with git's.
 
 Changed lines are stored as sorted, merged ranges (`LineRangeSet`) rather
 than per-line sets, so memory scales with the number of *edits*, not lines:

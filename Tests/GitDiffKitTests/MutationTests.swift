@@ -69,7 +69,7 @@ struct MutationTests {
     /// Content that reads as a plain diff's `---`/`+++` pair, which the
     /// parser holds back until the line after it.
     static let headerLikeContent = """
-        diff --git a/query.sql b/query.sql
+        diff -u a/query.sql b/query.sql
         --- a/query.sql
         +++ b/query.sql
         @@ -1,4 +1,3 @@
@@ -99,7 +99,7 @@ struct MutationTests {
             // Without its space, the `@@` line follows a header pair.
             (headerLikeContent, 8, DamageReport.Reason.hunkCutShort, 6),
             // Without its `X`, the `+++` line completes one without an old path.
-            ("diff --git a/x b/x\n@@ -0,0 +1 @@\n+x\n--- \nX+++ b/y\n", 5, .ignoredHeaderValue, 4),
+            ("diff -u a/x b/x\n@@ -0,0 +1 @@\n+x\n--- \nX+++ b/y\n", 5, .ignoredHeaderValue, 4),
         ],
     )
     func damageOnHeldLines(text: String, editedLine: Int, reason: DamageReport.Reason, damagedLine: Int) throws {
