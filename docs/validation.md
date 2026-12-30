@@ -25,7 +25,9 @@ for a separate check against the REST API, subject to its size limits.
 
 ## Git settings that change the diff
 
-The sample matched Git with mnemonic prefixes, histogram diffs, copy
+A separate check compared GitDiffKit's counts with `git diff --numstat`
+over `ce8bbbf..8f46c19` in this repository. The counts matched Git
+with mnemonic prefixes, histogram diffs, copy
 detection, `--relative=Sources` and `diff.noprefix`. With `--relative=Sources`,
 paths are relative to `Sources`. The sample kept the first directory
 with `diff.noprefix`. See the [prefix heuristic](../Sources/GitDiffKit/FileHeaderParser.swift)
