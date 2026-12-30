@@ -226,7 +226,8 @@ last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
   the full model keeps it there.
 - **When a file ends**: `endFile` fires when the next file starts (a
   `diff ` line; or, in plain `diff -u` output that has no `diff ` lines,
-  a `--- `/`+++ ` pair after the current file's hunks), at `finalize()`,
+  a `--- `/`+++ ` pair after the current file's hunks, or a pair and a
+  `@@` line inside a hunk that was cut short), at `finalize()`,
   and when a damaged file is abandoned. Every
   `beginFile` gets its `endFile`, so collectors never track boundaries
   themselves.
@@ -386,9 +387,9 @@ be read against the wrong file's arena. Hunks (`DiffFile.Hunks`, elements
 `\ No newline at end of file` is its own event because it follows the
 line it modifies; attaching it to the line event would need one line of
 lookahead, which means copying lines that straddle chunks. Its text is
-not checked beyond the leading `\`, as today, because GNU diff localizes
-it; a localized marker therefore renders back in English, one of the
-round-trip exclusions below.
+not checked beyond the leading `\` and the space after it, as in git,
+because GNU diff localizes it; a localized marker therefore renders back
+in English, one of the round-trip exclusions below.
 
 ### Collectors
 

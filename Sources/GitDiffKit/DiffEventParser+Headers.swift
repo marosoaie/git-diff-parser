@@ -15,13 +15,15 @@ extension DiffEventParser {
         appendToHeader(line)
     }
 
+    /// Whether codes were removed from either line of the `---`/`+++` pair
+    /// that the current line completes.
+    var hasColouredSide: Bool { lastLineWithColourCodes >= lineNumber - 1 }
+
     /// Ends the current file and opens a plain diff's header block at its
-    /// `---`/`+++` pair.
-    mutating func startPlainFile(oldSide: RawLine, newSide: RawLine) {
+    /// `---`/`+++` pair, whose second line is the current one.
+    mutating func startPlainFile(oldSide: RawLine, newSide: RawLine, isColoured: Bool) {
         endFile()
-        // Either side's line may hold the codes; the `+++` line, already
-        // stripped, is this one.
-        isInColouredFile = lastLineWithColourCodes >= lineNumber - 1
+        isInColouredFile = isColoured
         rawHeader.removeAll(keepingCapacity: true)
         header = HeaderBlock(parser: FileHeaderParser())
         // The old side was read a line ago, so its damage belongs there.
@@ -84,6 +86,7 @@ extension DiffEventParser {
     /// Opens the file a finished header block describes and sends
     /// `beginFile`; `line` is the line that ended the block, if any.
     mutating func deliverHeader(_ block: HeaderBlock, isBinary: Bool, endingAt line: RawLine?) {
+        isInOneSidedFile = block.parser.isOneSided
         guard !block.isAbandoned else {
             // `.abandoned` counts hunks as `@@` ones, which a combined
             // file's `@@@` hunks aren't: their columns could fake a file.

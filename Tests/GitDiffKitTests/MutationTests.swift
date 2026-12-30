@@ -26,13 +26,14 @@ struct MutationTests {
     /// Structures the real fixtures lack, as one clean diff: a commit
     /// preamble, every status, `Binary files`, a `GIT binary patch`, a
     /// plain `diff -u` file, a quoted path, CRLF, commit text between
-    /// files, a missing newline at the end of a file, and combined diffs
-    /// of two and three parents. The combined diffs come last: the files
-    /// before them must render back to what they parsed from.
+    /// files, a missing newline at the end of a file, content that reads as
+    /// headers, and combined diffs of two and three parents. The combined
+    /// diffs come last: the files before them must render back to what they
+    /// parsed from.
     static let corpus = DiffSummaryTests.statuses + DiffTests.binaryPatch + """
         diff -u old/f.txt new/f.txt
 
-        """ + DiffTests.plain + quoted + DiffTests.crlf + DiffTests.logWithCommits + combined
+        """ + DiffTests.plain + quoted + headerLikeContent + DiffTests.crlf + DiffTests.logWithCommits + combined
 
     static let combined = """
         diff --cc merged.txt
@@ -65,11 +66,52 @@ struct MutationTests {
 
         """#
 
+    /// Content that reads as a plain diff's `---`/`+++` pair, which the
+    /// parser holds back until the line after it.
+    static let headerLikeContent = """
+        diff --git a/query.sql b/query.sql
+        --- a/query.sql
+        +++ b/query.sql
+        @@ -1,4 +1,3 @@
+        --- old comment
+        --- older comment
+        +++ new comment
+         @@ -5 +5 @@
+         select 1
+        @@ -10,3 +9,2 @@
+        --- another
+        -select 2
+        +++ kept
+         select 3
+
+        """
+
     @Test("the corpus parses clean, one file per diff line")
     func corpusIsClean() throws {
         let window = DiffWindow(Array(Self.corpus.utf8))
-        #expect(window.fileCount == 16)
+        #expect(window.fileCount == 17)
         _ = try MutationCheck.make(window).get()
+    }
+
+    @Test(
+        "damage may be on a held line right before the edit that turns it into a header, but on no other line",
+        arguments: [
+            // Without its space, the `@@` line follows a header pair.
+            (headerLikeContent, 8, DamageReport.Reason.hunkCutShort, 6),
+            // Without its `X`, the `+++` line completes one without an old path.
+            ("diff --git a/x b/x\n@@ -0,0 +1 @@\n+x\n--- \nX+++ b/y\n", 5, .ignoredHeaderValue, 4),
+        ],
+    )
+    func damageOnHeldLines(text: String, editedLine: Int, reason: DamageReport.Reason, damagedLine: Int) throws {
+        let window = DiffWindow(Array(text.utf8))
+        let check = try MutationCheck.make(window).get()
+        let start = window.lines[editedLine - 1].lowerBound
+        let mutation = Mutation(kind: .bytesDeleted, range: start..<(start + 1), replacement: [])
+        var generator = SplitMix64(seed: 0)
+        let damage = DiffSummary(diff: mutation.applied(to: window.bytes)).damage
+        #expect(damage.map(\.reason) == [reason])
+        #expect(damage.map(\.lineNumber) == [damagedLine])
+        #expect(check.failures(of: mutation, using: &generator) == [])
     }
 
     @Test("mutations of the corpus keep damage local and don't depend on chunking")

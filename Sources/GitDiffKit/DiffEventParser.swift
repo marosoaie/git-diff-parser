@@ -52,6 +52,9 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     /// Where a `GIT binary patch` block is, while one is open.
     var binaryPatch: BinaryPatchPosition?
     var hunk = HunkState()
+    /// Whether `git apply` rejects a hunk of the current file with lines
+    /// on both sides (see `FileHeaderParser.isOneSided`).
+    var isInOneSidedFile = false
     /// Whether the open file's first line, or either line of a plain
     /// diff's `---`/`+++` pair, held colour codes.
     var isInColouredFile = false
@@ -72,17 +75,25 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
 
     /// Feeds the next chunk of the diff; it may end mid-line.
     public mutating func consume(_ chunk: ArraySlice<UInt8>) {
+        let lastLine = lineNumber
         consumeChunk(chunk)
+        // Lines held back outlive the chunk. Without a new line they're
+        // copies already, and copying them for each byte would add up.
+        if lineNumber != lastLine {
+            pendingOldSide?.detach()
+            hunk.heldPair?.oldSide.detach()
+            hunk.heldPair?.newSide?.detach()
+        }
     }
 
     /// Feeds the next chunk of the diff; it may end mid-line.
     public mutating func consume(_ chunk: [UInt8]) {
-        consumeChunk(chunk[...])
+        consume(chunk[...])
     }
 
     /// Feeds the next chunk of the diff as UTF-8 text; it may end mid-line.
     public mutating func consume(_ text: String) {
-        consumeChunk(Array(text.utf8)[...])
+        consume(Array(text.utf8)[...])
     }
 
     /// Flushes an unterminated final line, ends the open hunk and file, and
@@ -90,6 +101,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     public mutating func finalize() -> Consumer {
         let endsMidLine = carry.isPending
         flushPartialLine()
+        if let pair = hunk.heldPair.take() { takeAsContent(pair) }
         // Damage found from here on is reported one past the last line.
         lineNumber += 1
         if let oldSide = pendingOldSide {
@@ -138,7 +150,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         if let oldSide = pendingOldSide {
             pendingOldSide = nil
             if bytes.starts(with: DiffSyntax.newSidePrefix) {
-                return startPlainFile(oldSide: oldSide, newSide: line)
+                return startPlainFile(oldSide: oldSide, newSide: line, isColoured: hasColouredSide)
             }
             unrecognized(oldSide)
         }
@@ -157,7 +169,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
             pendingOldSide = line
         } else if bytes.starts(with: DiffSyntax.hunkPrefix) {
             beginHunk(line)
-        } else if bytes.first == UInt8(ascii: "\\"), takeNoNewlineMarker(line) {
+        } else if bytes.starts(with: DiffSyntax.noNewlinePrefix), takeNoNewlineMarker(line) {
             return
         } else if file.hasBegun, bytes.starts(with: DiffSyntax.noNewlinePrefix) {
             // A duplicate, or one before the first hunk. Outside a file,

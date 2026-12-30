@@ -11,8 +11,9 @@ enum DiffSyntax {
     static let binaryPatchMarker = Array("GIT binary patch".utf8)
     static let literalPrefix = Array("literal ".utf8)
     static let deltaPrefix = Array("delta ".utf8)
-    /// The part of `\ No newline at end of file` that `git apply` checks;
-    /// the rest depends on the locale.
+    /// How `\ No newline at end of file` starts in every locale. `git apply`
+    /// also rejects a marker under 12 bytes, newline included; the parser
+    /// takes any.
     static let noNewlinePrefix = Array("\\ ".utf8)
     /// Starts git's colour codes.
     static let escape: UInt8 = 0x1B

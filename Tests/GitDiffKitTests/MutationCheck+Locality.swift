@@ -103,7 +103,8 @@ extension MutationCheck {
     }
 
     /// Damage is reported between the first changed line and the next
-    /// intact `diff ` line, or one past the end.
+    /// intact `diff ` line, or one past the end. It can also be on a line
+    /// held back before the edit, which decides what that line is.
     func damageLocality(
         _ mutated: ParseResults,
         footprint: DiffWindow.Footprint,
@@ -111,7 +112,8 @@ extension MutationCheck {
         bytes: [UInt8],
     ) -> String? {
         let newline = DiffWindow.newline
-        let firstLine = window.lineIndex(startingAt: footprint.lines.lowerBound) + 1
+        let firstChanged = window.lineIndex(startingAt: footprint.lines.lowerBound)
+        let firstLine = firstChanged + 1 - cleanEvents.heldLinesBeforeLine[firstChanged]
         let lineCount = bytes.count { $0 == newline } + (bytes.last.map { $0 != newline } == true ? 1 : 0)
         let lastLine = footprint.files.upperBound < window.fileCount
             ? window.lineIndex(startingAt: window.fileStarts[footprint.files.upperBound]) + 1 + addedLines

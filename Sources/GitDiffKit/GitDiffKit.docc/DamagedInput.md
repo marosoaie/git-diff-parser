@@ -51,6 +51,14 @@ the damage was found (one past the last line for damage found at the
 end of input), and ``DamageReport/file`` is the file's header as far as
 it was read.
 
+A hunk that is cut short ends at the next file: at its `diff ` line, or
+in a plain `diff -u`, which has none, at its `---`, `+++` and `@@` lines.
+One case can't be told from an intact diff. When a plain diff's hunk
+lacks exactly one line on each side and has no other damage, the next
+file's `---` and `+++` lines fill the gap as a deleted and an added
+line, and the hunks after them count as the same file's, without a
+report. `git apply` reads such a diff the same way.
+
 ``ChangedLineNumbers`` doesn't keep reports. To see them alongside changed
 lines, parse with a ``DiffSummary`` too, or write a consumer whose
 ``DiffEventConsumer/damage(_:)`` keeps them (see

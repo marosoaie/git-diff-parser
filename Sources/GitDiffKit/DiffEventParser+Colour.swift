@@ -6,9 +6,16 @@ extension DiffEventParser {
         let plain = removingColour(from: line)
         guard plain.isTerminated || !plain.bytes.isEmpty || plain.endsWithCarriageReturn else {
             endsWithColourCodesAlone = true
+            lineNumber -= 1
+            if let pair = hunk.heldPair.take() { takeAsContent(pair) }
+            lineNumber += 1
             return
         }
-        dispatch(plain)
+        if hunk.heldPair != nil {
+            settleHeldPair(before: plain, asItCame: line)
+        } else {
+            dispatch(plain)
+        }
     }
 
     /// `line` without git's colour codes, so a coloured diff parses as a
