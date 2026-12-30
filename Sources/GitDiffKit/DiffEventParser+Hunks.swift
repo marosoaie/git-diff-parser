@@ -39,8 +39,8 @@ extension DiffEventParser {
         let isReadByGit = hunkGap == .empty && line.bytes.starts(with: DiffSyntax.plainHunkPrefix)
         unrecognized(line)
         if isReadByGit, let parsed = HunkHeader.parse(line.bytes, cappingStarts: true) {
-            // Only a start is too large, which `git apply` takes: the counts
-            // still say where the hunk ends.
+            // Only a start is too large, which `git apply` takes up to 64
+            // bits: the counts still say where the hunk ends.
             openHunk(parsed.header, emitsEvents: false)
         } else {
             hunkGap = .leftovers

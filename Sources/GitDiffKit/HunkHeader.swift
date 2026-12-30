@@ -138,8 +138,8 @@ private struct HunkHeaderCursor { // swiftlint:disable:this one_declaration_per_
         var value = 0
         var sawDigit = false
         // A cursor rather than `prefix(while:)` + reduce: it stops at the
-        // first digit past the cap, so a hostile megabyte of digits costs
-        // nothing, and the cap keeps `value * 10 + 9` far from overflowing.
+        // first digit past the cap, unless the number is capped there, and
+        // the cap keeps `value * 10 + 9` far from overflowing.
         while index < line.endIndex, digits.contains(line[index]) {
             value = value * 10 + Int(line[index] - UInt8(ascii: "0"))
             // Capped well below Int.max so downstream line arithmetic

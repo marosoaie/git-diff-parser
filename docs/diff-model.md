@@ -213,14 +213,13 @@ last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
   commit header, a `-- ` signature, `Only in …`): the parser can't know
   which file such a line "belongs" to, so it reports its position and
   the full model keeps it there.
-- **When a file ends**: `endFile` fires when the next file starts (a
-  `diff ` line; or, in plain `diff -u` output that has no `diff ` lines,
-  a `--- `/`+++ ` pair after the current file's hunks, or a pair and a
-  `@@ -` line inside a hunk that was cut short or after a combined diff's
-  `diff ` line), at `finalize()`,
-  and when a damaged file is abandoned. Every
-  `beginFile` gets its `endFile`, so collectors never track boundaries
-  themselves.
+- **When a file ends**: `endFile` fires when the next file starts, at
+  `finalize()`, and when a damaged file is abandoned. A file starts at a
+  `diff ` line or, since plain `diff -u` output may have none, at a
+  `--- `/`+++ ` pair. After a plain file's hunks the pair is enough; in
+  or after a damaged hunk, and in a git or combined file, a `@@ -` line
+  has to follow it. Every `beginFile` gets its `endFile`, so collectors
+  never track boundaries themselves.
 - **No heap allocation per hunk or line.** The hunk heading and the raw
   header block are spans of the parser's own buffers, and `HunkHeader`
   and `LineInfo` are plain integers and flags. A collector that ignores

@@ -104,9 +104,10 @@ extension MalformedInputTests {
     @Test(
         "a plain file whose own hunk header is damaged is still found",
         arguments: ["", plainFile, " x | 2 +-\n 1 file changed\n\n", plainFile + "Subject: x\n x | 2 +-\n\n"],
+        ["@@ -1 +1\n", "@@-1 +1 @@\n"],
     )
-    func plainFileWithDamagedHunkHeader(before: String) {
-        let diff = Self.diff(of: before + Self.pair + "@@ -1 +1\n")
+    func plainFileWithDamagedHunkHeader(before: String, hunkHeader: String) {
+        let diff = Self.diff(of: before + Self.pair + hunkHeader)
         #expect(diff.damage.map(\.reason) == [.malformedHunkHeader])
         #expect(diff.damage.first?.file?.newPath?.string == "pair")
         #expect(Self.paths(in: diff).last == "pair")
