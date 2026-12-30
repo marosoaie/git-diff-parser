@@ -6,23 +6,18 @@ after 0.3.0. This record uses the current name, so a search finds it;
 where it speaks of "today's" API or of 0.1 callers, they wrote
 `ChangedLines`.
 
-**Status: reviewed (plan step 2.2).** The maintainer answered the open
-questions on 2026-10-25; [Answered questions](#answered-questions) records
-the answers, and the recommendations below are updated to match. Steps 2.3
-to 2.6 built it; notes marked "as built" record where the code differs
-from a sketch here, and what was measured. Steps
-2.3–2.7 build on what this document settles, so each section ends with a
-recommendation and its trade-offs. Claims that
-decide a recommendation are backed by throwaway release-mode measurements,
-described in [Measurements](#measurements).
+This design record includes early sketches. For current entry points see
+the [README](../README.md). The [measurements](#measurements) explain
+the trade-offs behind the [decisions](#decisions-at-a-glance). Notes marked “as built”
+identify differences between sketches and implementation.
 
 ## Decisions at a glance
 
 | # | Topic | Recommendation | Alternatives considered |
 |---|---|---|---|
 | D1 | Event API shape | A generic parser over a consumer protocol with `mutating` callbacks: `DiffEventParser<Consumer: DiffEventConsumer>` | Stored closures; an `AsyncSequence` of events |
-| D2 | Async | No `AsyncSequence` in 0.2. If one is added later, it yields whole files, never lines | Per-event `AsyncStream` (measured 170× slower) |
-| D3 | `@inlinable` | Not up front. Measure again in 2.4 with a downstream consumer | Inline the whole hot path now |
+| D2 | Async | No `AsyncSequence`. Synchronous callbacks avoid scheduling each line | Per-event `AsyncStream` (measured 170× slower) |
+| D3 | `@inlinable` | Keep parser internals out of the public interface | Inline the whole hot path now |
 | D4 | Header delivery | One `FileHeader` value per file, delivered once the extended headers are complete; no heap allocation per hunk | One callback per extended header line |
 | D5 | Line content payload | `Span<UInt8>`, passed as a bare callback parameter; platform floors at the 26 releases | `ArraySlice<UInt8>`; `String` |
 | D6 | Paths | Raw bytes (`DiffPath`), with a lossy `String` view; `ChangedLineNumbers` keeps `String` keys | `String` everywhere, as today |
@@ -34,10 +29,8 @@ described in [Measurements](#measurements).
 
 ## Context and constraints
 
-The plan (Decisions, 2026-10-22) makes the library layered: a streaming
-event API at the bottom, with collectors on top — `ChangedLineNumbers` (today's
-result), a per-file summary, and the full diff with content. The Danger
-replacement in swift-steward (phase 4) will consume the full model.
+The streaming event API feeds collectors for changed line numbers,
+per-file summaries and full diffs with content.
 
 Every layer inherits the constraints in [AGENTS.md](../AGENTS.md) and
 [INTERNALS.md](../INTERNALS.md):
@@ -48,14 +41,12 @@ Every layer inherits the constraints in [AGENTS.md](../AGENTS.md) and
 - **Bytes first.** Hot paths scan `ArraySlice<UInt8>`; `String` is reached
   only after a cheap byte-level gate.
 - **The budget.** About 0.2 s for the 70 MB kernel diff through the CLI,
-  with flat peak memory (67 MB from 70 MB to 422 MB of input). Step 2.4
-  gates on keeping it.
+  with flat peak memory (67 MB from 70 MB to 422 MB of input).
 - **Hostile input.** Never trap; overflow-check arithmetic; damage stays
   inside one file; no throwing.
-- **Value types only**, `Sendable` where honest, no dependencies, and from
-  step 2.1 on no Foundation.
-- **Oracles over hand-computed expectations**: `git apply --numstat` today,
-  plus `--summary` and both numstat columns from step 2.3.
+- **Value types only**, `Sendable` where honest, no dependencies or Foundation.
+- **Prefer oracles** over hand-computed results. Check both columns of
+  `git apply --numstat` and use `--summary` for changes such as renames.
 
 ## What today's parser does
 
@@ -134,7 +125,7 @@ What decides it:
   the unspecialized one (stable across 5 interleaved process runs), most
   likely code layout; the measurement rules out "it must be inlinable to
   be fast", not more.
-- **The event layer probably fits the 2.4 gate, but M1 is a lower
+- **The event layer probably fits the performance budget, but M1 is a lower
   bound.** The `ChangedLineNumbers`-equivalent collector on the prototype runs
   within 4–13 % of today's parser, parse only; the library's own facade
   is specialized by whole-module optimization, so variant E (+13 %) is
@@ -142,8 +133,7 @@ What decides it:
   extended headers, and records no flags, so the real parser will cost
   more. The sketch below is shaped to keep that extra cost per file, not
   per hunk or line: on the kernel diff that is 13.5k files against 53.6k
-  hunks and 1.6M lines. The gate is the CLI's 0.2 s including I/O and
-  JSON, and 2.4 re-measures it.
+  hunks and 1.6M lines. The CLI budget includes I/O and JSON.
 - **Async per event is out of the question**: 170× the whole parse, plus an
   unbounded buffer when the consumer is slower than the producer. Even
   synchronous owned events cost 3× because each line becomes an
@@ -158,9 +148,8 @@ So speed doesn't separate options 1 and 2; semantics do:
 - Closures that take `(inout State, …)` and capture nothing avoid both
   problems. But that is option 1 with closures instead of methods: the
   parser is still generic over `State`, and the closures add nothing
-  except an extra indirection. It can be offered later as one ready-made
-  consumer (`ClosureConsumer<State>`) on top of option 1.
-- A generic consumer composes: a `Pair<First, Second>` consumer runs
+  except an extra indirection.
+- A generic consumer composes. A custom pair of consumers can run
   `ChangedLineNumbers` and the summary in one pass with no erasure, and the
   library's own collectors live in the parser's module, so whole-module
   optimization specializes them regardless of D3.
@@ -210,7 +199,7 @@ public struct LineInfo: Sendable, Equatable {
 }
 ```
 
-**As built (2.6):** `noNewlineAtEndOfFile` takes `endsWithCarriageReturn:`,
+**As built:** `noNewlineAtEndOfFile` takes `endsWithCarriageReturn:`,
 and a ninth event, `noNewlineAtEndOfInput()`, comes last when the input's
 last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
 `LineInfo.hasNoMarker` carry the rest of what rendering back needs (see
@@ -244,16 +233,14 @@ last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
   delivers it at the first `@@`, binary marker, next file, or end of input.
   A file with no hunks (pure rename, mode change) still gets
   `beginFile`/`endFile`.
-- **Keeping today's API**: `DiffParser` and `ChangedLineNumbers(diff:)` stay as
-  a facade over `DiffEventParser<ChangedLineNumbers.Collector>`, so 0.1 callers
-  don't break. Whether to rename or retire the facade is for step 5.1.
-- **D2**: no `AsyncSequence` in 0.2. Callers with an async byte source
-  call `consume(_:)` inside their own `for await` loop. If one is added
-  later, it should yield owned `DiffFile` values (one per file, 13.5k for
-  the kernel), never lines.
-- **D3**: don't mark the parser `@inlinable` up front. It would turn its
-  internals into `@usableFromInline` API surface for no measured gain.
-  Revisit in 2.4 with Steward's consumer if a profile says otherwise.
+- **Changed lines.** Use `ChangedLineNumbers(diff:)` for a string or
+  `DiffEventParser(consumer: ChangedLineNumbers.Collector())` for chunks.
+  See the [0.3.0 changes](../CHANGELOG.md#030--2026-11-13) for the
+  removal of `DiffParser`.
+- **D2** Call `consume(_:)` inside a `for await` loop for an async source.
+  For asynchronous delivery, batch owned files instead of scheduling each line.
+- **D3** Marking the parser `@inlinable` would turn its internals into
+  `@usableFromInline` API surface for no measured gain.
 
 ## 2. The model
 
@@ -292,7 +279,7 @@ public struct FileMode: RawRepresentable, Sendable, Hashable {
 public struct ObjectID: Sendable, Hashable { /* inline bytes + hex length */ }
 ```
 
-How the plan's statuses map, with the oracle for each (step 2.3):
+The oracle for each file status follows.
 
 | Status | Signalled by | Model | `git apply --summary` |
 |---|---|---|---|
@@ -312,7 +299,7 @@ the `index` line (`index 587be6b..5f5521f 100644`); the parser sets
 Change kind, mode change, and binary are orthogonal — a rename can also
 change content and mode — so they are separate properties rather than one
 enum. A type change (file ↔ symlink) needs no case of its own: git emits it
-as a deletion followed by a creation of the same path (confirmed in 2.3 on
+as a deletion followed by a creation of the same path (confirmed on
 a fast-import fixture, where `git apply --summary` reads it the same way).
 
 **Paths.** Where a path comes from matters, because `diff --git a/x b/y` is
@@ -331,7 +318,7 @@ Git paths are bytes. With `core.quotePath` (the default), git quotes
 non-ASCII bytes as octal escapes, and a repository with Latin-1 file names
 yields invalid UTF-8 after unquoting. Today `unquote` decodes lossily, so
 two such paths can collapse into one, and the full model couldn't render
-the input back (2.6).
+the input back.
 
 **Recommendation:** `DiffPath` stores the unquoted bytes and offers
 `description`/`string` (lossy decoding, documented at the declaration) and
@@ -375,7 +362,7 @@ public struct DiffLine: Sendable, Equatable {
 // slice per line would retain the arena once per line and double the record.
 ```
 
-**As built (2.5):** the storage is as sketched — packed records with
+**As built:** the storage is as sketched — packed records with
 offsets into per-file arenas — but `DiffLine` is a value, `info`,
 `content`, and `hasNoNewlineAtEnd`, that the collection `DiffFile.Lines`
 builds on access, with `content` a slice of the file's arena. Nothing
@@ -395,18 +382,18 @@ in English, one of the round-trip exclusions below.
 
 - **`ChangedLineNumbers`**: semantics unchanged (new-side added lines, deleted
   and binary files absent, renamed files under their new path), re-built
-  on events in 2.4. Gate: identical results on every fixture and
+  on events. Gate: identical results on every fixture and
   chunking.
-- **Summary** (2.5): one entry per file — `FileHeader` plus added and
+- **Summary**: one entry per file — `FileHeader` plus added and
   deleted counts. Memory grows with the file count, not the content.
   Oracle: both `--numstat` columns and `--summary`.
-- **Full model** (2.5): `Diff { files: [DiffFile] }`, where `DiffFile`
+- **Full model**: `Diff { files: [DiffFile] }`, where `DiffFile`
   holds the header, its raw header bytes, hunks, lines, binary patch
   lines, and the unrecognized lines at their positions; `Diff` also
   keeps the lines before the first file (a `git show` commit header).
   Memory grows with the diff's content; see D8.
 
-**As built (2.5):** `DiffSummary` has `files` (each a `header`,
+**As built:** `DiffSummary` has `files` (each a `header`,
 `addedLineCount`, and `deletedLineCount`) and `damage`; `Diff` has
 `preamble`, `files`, and `damage`. Both keep every damage report in input
 order, and both list combined files (format `.combined`, no counts, no
@@ -420,7 +407,7 @@ model's counts match numstat.
 
 ### Round-trip
 
-**Round-trip (2.6) needs every byte to land somewhere.** With the design
+**Round-trip needs every byte to land somewhere.** With the design
 above, it does: header blocks (including `Binary files … differ` and
 `GIT binary patch` marker lines) are kept raw, `\r` included; content
 lines keep their CR flag; unrecognized lines keep their position and CR
@@ -434,12 +421,12 @@ byte-identical for git's own output, and excludes, by design:
 - leading zeros in hunk header numbers, which git never writes;
 - input that only parses through recovery (damaged files).
 
-**Found in 2.5:** two details the events didn't carry: a `\r` ending a
+**Event fidelity:** two details the events didn't carry: a `\r` ending a
 `@@` line, and whether the input's last line ended in `\n`. Otherwise
 every byte landed: a throwaway renderer turned the full model of each real
 fixture back into its input byte for byte.
 
-**As built (2.6):** four details close the gaps.
+**As built:** four details close the gaps.
 
 - `HunkHeader.endsWithCarriageReturn`, and the `\r` of a
   `\ No newline at end of file` line
@@ -506,10 +493,7 @@ and on Swift 6.2.4 in the official `swift:6.2` Linux image
 - **Back-deployment is moot (Q7).** `platforms:` becomes macOS, iOS,
   tvOS, watchOS, and visionOS 26, where `Span` is in the OS, so the
   back-deployed `Span` never runs and no `macos-14`/`macos-15` CI job is
-  needed. Linux is unaffected. The change lands with `Span` in 2.4.
-  Consequence for 2.9: swift-steward's floor rises from macOS 14 to 26
-  when it moves to library 0.2.0, and the tap formula needs a matching
-  macOS requirement.
+  needed. Linux is unaffected.
 
 The case for `Span` over `ArraySlice` is safety, not speed: an
 `ArraySlice` payload can be stored, and storing it silently keeps the
@@ -531,7 +515,7 @@ can't be values.
 ### Carriage returns and the 1 MiB cap (D7)
 
 Both of today's normalizations are invisible to `ChangedLineNumbers`, but the
-full model and the round-trip property (2.6) can't hide them:
+full model and the round-trip property can't hide them:
 
 - **`\r`.** A CRLF file's content lines end in `\r\n` inside the diff;
   stripping the `\r` changes the content and breaks round-tripping, while
@@ -569,10 +553,10 @@ Retaining every line of the kernel diff ([M3](#m3-full-model-memory)):
 file handing out slices on demand (the sketch above). The prototype's line
 record is 40 bytes (1.6M lines = 65 MB); with 32-bit offsets the sketch's
 record is about 24 bytes, at the cost of a per-file 4 GiB limit to check
-(over it, the file is abandoned as damaged). 2.5 documents the result: the full model takes about 2.5×
+(over it, the file is abandoned as damaged). The full model takes about 2.5×
 the diff's size.
 
-**As built (2.5):** hunk line content has its own arena per file, back to
+**As built:** hunk line content has its own arena per file, back to
 back, so a record stores only where its content ends (it starts where the
 previous line's ends): old and new number, that offset, and a flags byte,
 32 bytes with `Int` offsets. With `Int` offsets there is no 4 GiB limit
@@ -629,13 +613,11 @@ not in the result and uses parent *i*'s budget only where column *i* is
 `-`. `ChangedLineNumbers` stays
 empty for merges, deliberately: the skip is documented at the declarations
 (`ChangedLineNumbers`, `DiffEventParser`, `FileHeader.Format.combined`) and in
-the user docs (2.8), pointing callers to
+the user docs, pointing callers to
 `--diff-merges=first-parent` or a three-dot diff (measured: the
 first-parent diff of the same merge yields lines 2 and 4).
 *Trade-off:* "what did the merge resolution add" (lines marked `++`)
-can't be answered yet. Nothing in the plan needs it; Danger diffs
-`base...head`. The design leaves room: a later `combinedLine` event can
-carry the marker columns.
+cannot be answered because combined diffs produce no line events.
 
 ### `GIT binary patch` (D10)
 
@@ -676,15 +658,13 @@ timestamps are stripped, and `diff -ruN old new` yields `new/f.txt` and
   `-N`, from an epoch timestamp standing in for it. `git apply` treats an
   epoch timestamp as `/dev/null` (measured: `git apply --summary -p1` on
   the `diff -ruN` sample prints `create added.txt`, though the timestamp
-  is `1970-01-01 01:00:00` local time). Follow git, so the 2.3 oracle
+  is `1970-01-01 01:00:00` local time). Follow git, so the Git oracle
   agrees: recognize the epoch timestamp, in any time zone offset, as
   creation or deletion.
 - Paths carry the compared directories (`old/`, `new/`) rather than git's
   `a/` `b/`. Keep today's prefix heuristic for every format, so
   `ChangedLineNumbers` results don't change — Mercurial's plain output, for
-  one, uses `a/` and `b/` — and offer
-  `DiffPath.droppingLeadingComponents(_:)` for `patch -p1` style
-  stripping. `format: .unified` tells callers which case they have.
+  one, uses `a/` and `b/`. Check `format: .unified` before interpreting prefixes.
 - `diff -r` prints `Only in old: x` for unpaired files without `-N`; those
   are `unrecognizedLine`s.
 - A single-file `diff -u a b` has no `diff ` line; the `--- `/`+++ ` pair
@@ -692,8 +672,7 @@ timestamps are stripped, and `diff -ruN old new` yields `new/f.txt` and
 
 ## Hostile input in the new parsing
 
-Step 2.7's mutation tests cover all of this, but the design has to allow
-it:
+The following constraints keep damage local.
 
 - Extended headers are recognized only in the header state, between a
   `diff ` line and the first `@@`. Content can never be mistaken for one,
@@ -713,23 +692,22 @@ it:
   header so far, if any), the input line number, the reason, and a
   severity — `.info` for a local recovery (a header line ignored, a hunk
   cut short), `.error` for an abandoned file. The library stays
-  dependency-free; tools such as `steward` log the reports. 2.7 asserts
+  dependency-free; tools such as `steward` log the reports. The mutation suite asserts
   "damage stays inside one file" on these events.
 
 ## Answered questions
 
-The maintainer answered all seven on 2026-10-25. Each names the decision
-it affects; the sections above already reflect the answers.
+Questions 1–7 refer to decisions D1–D11 in the table above.
 
 1. **D1, naming: accepted as proposed.** A generic
    `DiffEventParser<Consumer: DiffEventConsumer>` with `mutating`
-   callbacks; `DiffParser` stays as the `ChangedLineNumbers` facade until 5.1;
-   the models are `Diff`, `DiffFile`, `DiffLine`, and `DiffSummary`.
+   callbacks drives each collector. `Diff` holds `DiffFile` values with
+   `DiffLine` content. `DiffSummary` is a separate result.
 2. **D5: `Span<UInt8>`, as proposed.** Line content reaches consumers as
    a bare `Span<UInt8>` callback parameter, and the library ships the
    copy-out conveniences so consumers never write `unsafe`. With Q7's
    floors, the back-deployment check on older macOS is no longer needed.
-3. **D6: bytes, as proposed** ("since we also support Linux"). The full
+3. **D6: bytes, as proposed**. The full
    model's paths are `DiffPath`: exact unquoted bytes, with `==` and
    hashing on bytes and a lossy `string`/`description`. `ChangedLineNumbers`
    keeps `String` keys and documents that they compare by Unicode
@@ -739,21 +717,14 @@ it affects; the sections above already reflect the answers.
    64 MiB, not unlimited. The 1 MiB default, the `isTruncated` flag, and
    `ParsingOptions.maximumLineLength` stay as proposed.
 5. **D9: skip, and document it.** Combined diffs are recognized and
-   skipped safely in 0.2, with no line events, as proposed. The skip is
-   documented at the declarations and in the user docs (2.8).
-6. **Damage reporting: yes, report it** ("log info/errors on damaged
-   files"), as an event; the maintainer confirmed this reading the same
-   day. The library emits a `damage` event (no-op by default) carrying
+   skipped safely, with no line events.
+6. **Damage reporting.** The library emits a `damage` event (no-op by default) carrying
    the file, the input line, the reason, and a severity: `.info` for a
    local recovery, `.error` for an abandoned file. Tools such as
    `steward` log it. The library never logs by itself and stays
    dependency-free, so no swift-log.
 7. **Platforms: the modern `Span` API, even with higher floors.**
-   `platforms:` becomes macOS, iOS, tvOS, watchOS, and visionOS 26, so
-   `Array.span` and `UTF8Span` are usable; Linux is unaffected. It lands
-   with `Span` in 2.4. Consequence for 2.9: when swift-steward moves to
-   library 0.2.0, its floor rises from macOS 14 to 26, and the tap formula
-   needs a matching macOS requirement.
+   The package targets version 26 on Apple platforms for `Span`. Linux is unaffected.
 
 ## Measurements
 
