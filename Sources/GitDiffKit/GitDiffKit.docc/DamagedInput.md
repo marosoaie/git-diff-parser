@@ -59,6 +59,13 @@ file's `---` and `+++` lines fill the gap as a deleted and an added
 line, and the hunks after them count as the same file's, without a
 report. `git apply` reads such a diff the same way.
 
+A hunk header that can't be read, or that declares too few lines, leaves
+some of the hunk's lines outside it. A deleted line that starts with
+`-- ` and an added one that starts with `++ ` look like a file's `---`
+and `+++` lines there, but start a file only if a `@@ -` line follows, as
+in `git apply`. So right before the file's next hunk, they can't be told
+from another file.
+
 ``ChangedLineNumbers`` doesn't keep reports. To see them alongside changed
 lines, parse with a ``DiffSummary`` too, or write a consumer whose
 ``DiffEventConsumer/damage(_:)`` keeps them (see
@@ -81,10 +88,8 @@ the parser recovered. Two reasons abandon a file:
 ``DamageReport/Reason-swift.enum/headerTooLarge``, for a header block
 over the bounds below, and
 ``DamageReport/Reason-swift.enum/tooManyParents``, for a combined diff
-of a merge with more than 64 parents. For a combined diff, an abandoned
-file drops everything up to the next `diff ` line, since its hunks
-can't be counted. Minor releases may add reasons, so a `switch` over
-them needs an `@unknown default`.
+of a merge with more than 64 parents. Minor releases may add reasons, so
+a `switch` over them needs an `@unknown default`.
 
 ### Bounds
 

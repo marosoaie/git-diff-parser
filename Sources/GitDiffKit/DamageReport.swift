@@ -33,7 +33,8 @@ public struct DamageReport: Sendable, Equatable {
         /// ignored and the rest of the header kept.
         case ignoredHeaderValue
         /// A `@@` line that isn't a valid hunk header; it is passed on as
-        /// an unrecognized line.
+        /// an unrecognized line, and so are the lines of its hunk. Outside
+        /// a file, some of those are dropped.
         case malformedHunkHeader
         /// A hunk before any file header; its lines are counted so they
         /// can't be mistaken for headers, and dropped.
@@ -42,11 +43,10 @@ public struct DamageReport: Sendable, Equatable {
         case malformedBinaryPatch
         /// A header block over the parser's bounds (64 lines, 1 MiB, or a
         /// line over the line cap). The file is abandoned: no `beginFile`,
-        /// and its lines are dropped until the next file starts (for a
-        /// combined diff, up to the next `diff ` line).
+        /// and its lines are dropped until the next file starts.
         case headerTooLarge
         /// A combined diff against more than 64 parents. The file is
-        /// abandoned, and everything up to the next `diff ` line dropped.
+        /// abandoned, and its lines are dropped until the next file starts.
         case tooManyParents
     }
 

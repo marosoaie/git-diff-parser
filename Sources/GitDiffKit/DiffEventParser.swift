@@ -45,18 +45,20 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     var header: HeaderBlock?
     /// The open header block's lines, verbatim; reused across files.
     var rawHeader: [UInt8] = []
-    /// A `--- ` line outside a header block, kept for one line to see
-    /// whether a `+++ ` pairs with it.
-    var pendingOldSide: RawLine?
+    var heldPair: HeldPair?
     var file: FileState = .none
+    /// Whether the current file started at a `diff --git` line.
+    var isInGitFile = false
     /// Where a `GIT binary patch` block is, while one is open.
     var binaryPatch: BinaryPatchPosition?
     var hunk = HunkState()
+    var hunkGap = HunkGap.text
     /// Whether `git apply` rejects a hunk of the current file with lines
     /// on both sides (see `FileHeaderParser.isOneSided`).
     var isInOneSidedFile = false
     /// Whether the open file's first line, or either line of a plain
-    /// diff's `---`/`+++` pair, held colour codes.
+    /// diff's `---`/`+++` pair, held colour codes; or the hunk header right
+    /// after that pair did, and the file before it was coloured.
     var isInColouredFile = false
     /// The number of the last line colour codes were removed from. Not a
     /// flag on each line: a wider `RawLine` slows every plain line.
@@ -80,9 +82,8 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         // Lines held back outlive the chunk. Without a new line they're
         // copies already, and copying them for each byte would add up.
         if lineNumber != lastLine {
-            pendingOldSide?.detach()
-            hunk.heldPair?.oldSide.detach()
-            hunk.heldPair?.newSide?.detach()
+            heldPair?.oldSide.detach()
+            heldPair?.newSide?.detach()
         }
     }
 
@@ -101,13 +102,12 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     public mutating func finalize() -> Consumer {
         let endsMidLine = carry.isPending
         flushPartialLine()
-        if let pair = hunk.heldPair.take() { takeAsContent(pair) }
+        // A loop: a pair that ends a combined hunk is held again outside it.
+        while let pair = heldPair.take() {
+            release(pair)
+        }
         // Damage found from here on is reported one past the last line.
         lineNumber += 1
-        if let oldSide = pendingOldSide {
-            pendingOldSide = nil
-            unrecognized(oldSide)
-        }
         if hunk.isOpen {
             endHunkCutShort()
         }
@@ -146,27 +146,28 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
     /// A line between hunks: a header, a hunk header, or something the
     /// parser passes on unrecognized.
     mutating func processOutsideHunk(_ line: RawLine) {
-        let bytes = line.bytes
-        if let oldSide = pendingOldSide {
-            pendingOldSide = nil
-            if bytes.starts(with: DiffSyntax.newSidePrefix) {
-                return startPlainFile(oldSide: oldSide, newSide: line, isColoured: hasColouredSide)
-            }
-            unrecognized(oldSide)
+        if heldPair != nil {
+            return settleHeldPair(before: line, asItCame: line)
         }
+        let bytes = line.bytes
         if bytes.starts(with: DiffSyntax.diffPrefix) {
             return startFile(diffLine: line)
+        }
+        let isOldSide = bytes.starts(with: DiffSyntax.oldSidePrefix)
+        if isOldSide, isInCombinedFile {
+            // Before its header takes the line: a plain file can follow a
+            // `diff --cc` line directly.
+            heldPair = HeldPair(oldSide: line)
+            return
         }
         if continueHeader(line) || continueBinaryPatch(line) {
             return
         }
-        if case .skippingToNextDiffLine = file {
+        if case .skippingCombined = file {
             return
         }
-        if bytes.starts(with: DiffSyntax.oldSidePrefix), !file.isCombined {
-            // A plain diff's file starts at a `---`/`+++` pair, as in
-            // `git apply`; a combined file's hunks could fake one.
-            pendingOldSide = line
+        if isOldSide {
+            heldPair = HeldPair(oldSide: line)
         } else if bytes.starts(with: DiffSyntax.hunkPrefix) {
             beginHunk(line)
         } else if bytes.starts(with: DiffSyntax.noNewlinePrefix), takeNoNewlineMarker(line) {
@@ -175,14 +176,20 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
             // A duplicate, or one before the first hunk. Outside a file,
             // such a line is text, as in a format-patch commit message.
             report(.misplacedNoNewlineMarker)
+            hunkGap = .text
         } else {
             unrecognized(line)
         }
     }
 
     mutating func unrecognized(_ line: RawLine) {
-        guard !file.dropsLines else { return }
         let bytes = line.bytes
+        if hunkGap == .empty || hunkGap == .leftovers {
+            // An empty line can be a context line whose space was stripped.
+            let isLeftover = bytes.first.map(DiffSyntax.isLineMarker) ?? (hunkGap == .leftovers)
+            hunkGap = isLeftover ? .leftovers : .text
+        }
+        guard !file.dropsLines else { return }
         consumer.unrecognizedLine(bytes.span, endsWithCarriageReturn: line.endsWithCarriageReturn)
     }
 

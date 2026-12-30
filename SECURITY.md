@@ -21,7 +21,10 @@ make it use memory without bound.
   the file it is in. In a plain `diff -u`, a hunk that lacks exactly one
   line on each side and has no other damage can't be told from a complete
   one: the next file's `---` and `+++` lines complete it, in `git apply`
-  too.
+  too. And after a hunk that declares too few lines, a deleted line that
+  starts with `-- ` and an added one that starts with `++ `, right before
+  the next hunk, read as another file, in `git apply` too. The same goes
+  for a hunk header that can't be read, which `git apply` rejects.
 - **It reports damage instead of hiding it.** Each repair or abandoned
   file is a `DamageReport` event with its reason, the input line, the
   file, and a severity: `info` for a local recovery, `error` for an

@@ -27,6 +27,15 @@ follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
 - In a hunk, or right after one, a line that starts with a backslash but
   no space after it is no longer taken for `\ No newline at end of file`.
   Inside a combined diff's hunks, which are only counted, it still is.
+- After a hunk header that can't be read, or a hunk that declares too few
+  lines, a deleted line that starts with `-- ` and an added line that
+  starts with `++ ` are no longer taken for the `---` and `+++` lines of
+  a file that isn't in the diff. As in `git apply`, they start a file
+  there, and after any hunk of a `diff --git` file, only right before a
+  `@@ -` line.
+- Plain `diff -u` files after a combined diff (`diff --cc` or
+  `diff --combined`) are no longer skipped with it, so a stray
+  `diff --cc` line doesn't hide the files after it.
 
 ## 0.4.0 — 2026-11-20
 

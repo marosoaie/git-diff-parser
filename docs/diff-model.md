@@ -213,13 +213,13 @@ last line has no `\n`; `HunkHeader.endsWithCarriageReturn` and
   commit header, a `-- ` signature, `Only in …`): the parser can't know
   which file such a line "belongs" to, so it reports its position and
   the full model keeps it there.
-- **When a file ends**: `endFile` fires when the next file starts (a
-  `diff ` line; or, in plain `diff -u` output that has no `diff ` lines,
-  a `--- `/`+++ ` pair after the current file's hunks, or a pair and a
-  `@@` line inside a hunk that was cut short), at `finalize()`,
-  and when a damaged file is abandoned. Every
-  `beginFile` gets its `endFile`, so collectors never track boundaries
-  themselves.
+- **When a file ends**: `endFile` fires when the next file starts, at
+  `finalize()`, and when a damaged file is abandoned. A file starts at a
+  `diff ` line or, since plain `diff -u` output may have none, at a
+  `--- `/`+++ ` pair. After a plain file's hunks the pair is enough; in
+  or after a damaged hunk, and in a git or combined file, a `@@ -` line
+  has to follow it. Every `beginFile` gets its `endFile`, so collectors
+  never track boundaries themselves.
 - **No heap allocation per hunk or line.** The hunk heading and the raw
   header block are spans of the parser's own buffers, and `HunkHeader`
   and `LineInfo` are plain integers and flags. A collector that ignores
@@ -606,7 +606,9 @@ side only (new path, mode, and object ID; the per-parent values stay in
 the raw header bytes). Cap N at 64 (git's own octopus merges stay far
 below it); a larger N abandons the file as damaged. Then
 consume `@@@` hunks by counting their declared ranges, and emit no line
-events. The counting rule, checked against the example: a line with no
+events. A `---`/`+++` pair right before a `@@ -` line, which no combined
+diff holds, starts a plain diff's file. The counting rule, checked
+against the example: a line with no
 `-` column is in the result and uses the new side's budget, plus parent
 *i*'s budget wherever column *i* is a space; a line with a `-` column is
 not in the result and uses parent *i*'s budget only where column *i* is

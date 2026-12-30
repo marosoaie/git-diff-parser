@@ -58,8 +58,7 @@ struct MutationCheck {
         for line in window.lines {
             parser.consume(window.bytes[line])
             result.eventsBeforeLine.append(parser.consumer.events.count)
-            let heldInHunk = parser.hunk.heldPair.map { $0.newSide == nil ? 1 : 2 } ?? 0
-            result.heldLinesBeforeLine.append(parser.pendingOldSide == nil ? heldInHunk : 1)
+            result.heldLinesBeforeLine.append(parser.heldPair.map { $0.newSide == nil ? 1 : 2 } ?? 0)
         }
         result.events = parser.finalize().events
         return result

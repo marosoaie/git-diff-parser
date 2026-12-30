@@ -6,12 +6,11 @@ extension DiffEventParser {
         let plain = removingColour(from: line)
         guard plain.isTerminated || !plain.bytes.isEmpty || plain.endsWithCarriageReturn else {
             endsWithColourCodesAlone = true
+            // Not a line, so what's left to report is about the one before.
             lineNumber -= 1
-            if let pair = hunk.heldPair.take() { takeAsContent(pair) }
-            lineNumber += 1
             return
         }
-        if hunk.heldPair != nil {
+        if heldPair != nil {
             settleHeldPair(before: plain, asItCame: line)
         } else {
             dispatch(plain)

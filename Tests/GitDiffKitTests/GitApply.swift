@@ -40,6 +40,19 @@ enum GitApply {
         }
     }
 
+    /// Git's counts for `diff`, or nil if it rejects the diff.
+    static func numstat(ofDiff diff: String) throws -> [NumstatEntry]? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).diff")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(diff.utf8).write(to: url)
+        do {
+            return try numstat(forDiffAt: url)
+        } catch let error as FixtureError where error.description.contains("exited with 128 ") {
+            // Git's status for a patch it can't read, not for one it can't run.
+            return nil
+        }
+    }
+
     /// Checks the diff at `url` with `git apply --check`, applies it to
     /// `revision`'s tree in a scratch index of the bare `repository`, and
     /// returns the ID of the tree that results; throws if git rejects it.

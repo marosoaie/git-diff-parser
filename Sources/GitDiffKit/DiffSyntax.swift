@@ -5,6 +5,9 @@ enum DiffSyntax {
     static let oldSidePrefix = Array("--- ".utf8)
     static let newSidePrefix = Array("+++ ".utf8)
     static let hunkPrefix = Array("@@".utf8)
+    /// Starts every hunk header but a combined diff's. After a `---`/`+++`
+    /// pair, `git apply` looks for no more than this.
+    static let plainHunkPrefix = Array("@@ -".utf8)
     static let binaryFilesPrefix = Array("Binary files ".utf8)
     /// GNU diff's wording when it doesn't say "binary"; `git apply` takes it too.
     static let filesPrefix = Array("Files ".utf8)
@@ -32,6 +35,11 @@ enum DiffSyntax {
     /// A line that ends a header block and belongs to it: the file is binary.
     static func isBinaryMarker(_ line: ArraySlice<UInt8>) -> Bool {
         line.elementsEqual(binaryPatchMarker) || line.starts(with: binaryFilesPrefix) || line.starts(with: filesPrefix)
+    }
+
+    /// Whether a hunk's line can start with `byte`, its marker.
+    static func isLineMarker(_ byte: UInt8) -> Bool {
+        byte == UInt8(ascii: " ") || byte == UInt8(ascii: "+") || byte == UInt8(ascii: "-")
     }
 
     /// The first byte of a base85 line encodes its length as `A`–`Z` (1–26)
