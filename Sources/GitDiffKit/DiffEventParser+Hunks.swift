@@ -42,9 +42,7 @@ extension DiffEventParser {
             // Only a start is too large, which `git apply` takes: the counts
             // still say where the hunk ends.
             openHunk(parsed.header, emitsEvents: false)
-        } else if isReadByGit, isInGitFile {
-            hunkGap = .rejectedHunk
-        } else if hunkGap != .rejectedHunk {
+        } else {
             hunkGap = .leftovers
         }
     }
@@ -55,8 +53,7 @@ extension DiffEventParser {
     /// the hunk and is read again outside it. A corrupted count that has
     /// room for the next file's header can't swallow it either: a `diff `
     /// line ends the hunk, and so does a plain diff's `---`/`+++` pair (see
-    /// `settleHeldPair(before:asItCame:)`). A git diff's files start at a
-    /// `diff ` line, so there the pair is content.
+    /// `settleHeldPair(before:asItCame:)`).
     ///
     /// One flat switch on the marker byte (complexity above the lint
     /// threshold): it runs for every content line, and splitting it would
@@ -74,7 +71,7 @@ extension DiffEventParser {
             hunk.remainingNew -= 1
         case UInt8(ascii: "-"):
             guard hunk.remainingOld > 0 else { return endHunkEarly(line) }
-            if bytes.starts(with: DiffSyntax.oldSidePrefix), !isInGitFile, !pairCompletesHunk {
+            if bytes.starts(with: DiffSyntax.oldSidePrefix), !pairCompletesHunk {
                 // The next file's header, if the hunk was cut short.
                 heldPair = HeldPair(oldSide: line)
                 return

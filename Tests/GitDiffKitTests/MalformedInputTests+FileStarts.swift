@@ -31,8 +31,9 @@ extension MalformedInputTests {
     // MARK: Rejected hunk headers
 
     @Test(
-        "the lines after a hunk header that git apply rejects aren't a file in a git diff",
-        arguments: [
+        "after a hunk header that git apply rejects, a pair is a file only before another hunk header",
+        arguments: [gitHeader, plainHeader],
+        [
             "@@ -1,4 +1,4 @",
             "@@ -1,x +1,4 @@",
             "@@ -1,4 1,4 @@",
@@ -40,16 +41,18 @@ extension MalformedInputTests {
             "@@ -1,4 +1,999999999999999 @@",
         ],
     )
-    func pairAfterRejectedHunkHeader(header: String) throws {
-        let hunk = header + "\n one\n" + Self.pair
-        let text = Self.gitHeader + hunk + Self.nextHunk + Self.gitFile
+    func pairAfterRejectedHunkHeader(fileHeader: String, header: String) throws {
+        let hunk = header + "\n one\n" + Self.pair + " two\n"
+        let text = fileHeader + hunk + Self.nextHunk + Self.gitFile
         #expect(try GitApply.numstat(ofDiff: text) == nil)
         let diff = Self.diff(of: text)
         #expect(diff.damage.map(\.reason) == [.malformedHunkHeader])
-        #expect(diff.damage.map(\.lineNumber) == [4])
         #expect(Self.paths(in: diff) == ["x", "next"])
         #expect(diff.files.first?.leadingLines.map(\.content) == Array(hunk.utf8).split(separator: UInt8(ascii: "\n")))
         #expect(ChangedLineNumbers(diff: text).lineNumberSets == ["x": [6], "next": [2]])
+        // Right before a hunk header, nothing tells it from a file that follows.
+        let withFile = Self.diff(of: fileHeader + header + "\n one\n" + Self.plainFile)
+        #expect(withFile.files.last == Diff(diff: Self.plainFile).files.first)
     }
 
     @Test(
@@ -69,7 +72,7 @@ extension MalformedInputTests {
         #expect(ChangedLineNumbers(diff: text).lineNumberSets == ["x": [6], "plain": [2]])
     }
 
-    // MARK: Hunks that declare too few or too many lines
+    // MARK: Hunks that declare too few lines
 
     @Test(
         "after a hunk that declares too few lines, a pair is a file only before a hunk header, as in git apply",
@@ -96,15 +99,6 @@ extension MalformedInputTests {
         let withHunk = hunk + Self.nextHunk
         #expect(Self.paths(in: Self.diff(of: withHunk)) == ["x", "pair"])
         #expect(GitApply.numstat(of: DiffSummary(diff: withHunk).files) == (try GitApply.numstat(ofDiff: withHunk)))
-    }
-
-    @Test("a pair in a git diff's hunk that declares too many lines is content, whatever follows it")
-    func pairInGitHunkWithTooManyLines() {
-        let text = Self.gitHeader + "@@ -1,9 +1,9 @@\n one\n" + Self.pair + Self.nextHunk + Self.gitFile
-        let diff = Self.diff(of: text)
-        #expect(diff.damage.map(\.reason) == [.missingLineMarker, .hunkCutShort])
-        #expect(Self.paths(in: diff) == ["x", "next"])
-        #expect(diff.files.last == Diff(diff: Self.gitFile).files.first)
     }
 
     @Test(

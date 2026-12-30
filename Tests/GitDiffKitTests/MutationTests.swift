@@ -69,7 +69,7 @@ struct MutationTests {
     /// Content that reads as a plain diff's `---`/`+++` pair, which the
     /// parser holds back until the line after it.
     static let headerLikeContent = """
-        diff -u a/query.sql b/query.sql
+        diff --git a/query.sql b/query.sql
         --- a/query.sql
         +++ b/query.sql
         @@ -1,4 +1,3 @@

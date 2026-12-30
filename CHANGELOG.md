@@ -31,9 +31,7 @@ follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
   lines, a deleted line that starts with `-- ` and an added line that
   starts with `++ ` are no longer taken for the `---` and `+++` lines of
   a file that isn't in the diff. As in `git apply`, they start a file
-  there only right before a `@@ -` line. In a `diff --git` file, they
-  never do inside a hunk, or after a hunk header that `git apply`
-  rejects, so a plain `diff -u` file right after such damage isn't found.
+  there only right before a `@@ -` line.
 - Plain `diff -u` files after a combined diff (`diff --cc` or
   `diff --combined`) are no longer skipped with it, so a stray
   `diff --cc` line doesn't hide the files after it.

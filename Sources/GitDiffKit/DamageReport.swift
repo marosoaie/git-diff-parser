@@ -33,7 +33,8 @@ public struct DamageReport: Sendable, Equatable {
         /// ignored and the rest of the header kept.
         case ignoredHeaderValue
         /// A `@@` line that isn't a valid hunk header; it is passed on as
-        /// an unrecognized line, and so are the lines of its hunk.
+        /// an unrecognized line, and so are the lines of its hunk. Outside
+        /// a file, some of those are dropped.
         case malformedHunkHeader
         /// A hunk before any file header; its lines are counted so they
         /// can't be mistaken for headers, and dropped.

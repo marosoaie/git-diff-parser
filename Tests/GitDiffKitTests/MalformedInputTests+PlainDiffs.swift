@@ -90,8 +90,10 @@ extension MalformedInputTests {
             "--- a/x\n+++ \"/dev/null\"\n",
             "--- a/x\t1970-01-01 00:00:00.000000000 +0000\n+++ b/x\n",
             "--- \"/dev/null\"\t1970-01-01 00:00:00.000000000 +0000\n+++ b/x\n",
-            "diff -u a/x b/x\n--- /dev/null\n+++ b/x\n",
-            "diff -u a/x b/x\n--- a/x\n+++ /dev/null\n",
+            "diff --git a/x b/x\n--- /dev/null\n+++ b/x\n",
+            "diff --git a/x b/x\n--- a/x\n+++ /dev/null\n",
+            "diff --git a/x b/x\nnew file mode 100644\n--- /dev/null\n+++ b/x\n",
+            "diff --git a/x b/x\ndeleted file mode 100644\n--- a/x\n+++ /dev/null\n",
         ],
     )
     func plainFileAfterOneSidedFile(header: String) throws {
@@ -123,11 +125,12 @@ extension MalformedInputTests {
         }
     }
 
-    @Test("a plain file is found after a hunk cut short in an abandoned file, or in no file")
+    @Test("a plain file is found after a hunk cut short in a git file, in an abandoned file, or in no file")
     func plainFileAfterOtherHunks() {
         let hunk = "@@ -1,5 +1,5 @@\n one\n"
         let longPath = String(repeating: "x", count: ParsingOptions.fullModel.maximumLineLength / 32)
         let damaged: [(start: String, reasons: [DamageReport.Reason])] = [
+            ("diff --git a/x b/x\n--- a/x\n+++ b/x\n", [.hunkCutShort]),
             ("--- a/\(longPath)\n+++ b/x\n", [.headerTooLarge]),
             ("", [.hunkWithoutFile]),
         ]

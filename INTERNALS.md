@@ -94,16 +94,12 @@ Counts that are too small, or a hunk header that can't be read, do the
 opposite: they leave the hunk's lines outside it, where a deletion and an
 addition can read as a file's header. So the parser holds a pair back
 there too, and it starts a file only before a `@@ -` line, as in `git
-apply`. After a plain diff's file, or before any file, the pair is enough
-by itself, so a file isn't lost when its own hunk header is damaged,
-unless only content lines are between it and the last hunk. A git diff's
-files start at a `diff ` line, so in one a pair is content inside any
-hunk, and anywhere after a hunk header that `git apply` rejects, up to
-the next hunk or `diff ` line. That gives up a plain diff's file right
-after such damage; `git apply` rejects those inputs as a whole. If a
-hunk's counts are too small and what they leave out ends in a deletion
-and an addition like that, right before the next hunk, nothing tells them
-from a file, for `git apply` either.
+apply`. In a plain diff the pair is enough by itself, so a file isn't
+lost when its own hunk header is damaged, unless only content lines are
+between it and the last hunk. If what such a hunk leaves outside it ends
+in a deletion and an addition like that, right before the next hunk,
+nothing tells them from a file. With git's default context that can't
+happen, since a hunk that another one follows ends in context lines.
 
 Combined diffs (`diff --cc`/`--combined`) are recognized and skipped: each
 file gets `beginFile` with format `.combined(parents:)` and `endFile`, while

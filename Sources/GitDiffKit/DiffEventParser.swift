@@ -166,7 +166,7 @@ public struct DiffEventParser<Consumer: DiffEventConsumer>: ByteLineConsumer {
         if case .skippingCombined = file {
             return
         }
-        if isOldSide, hunkGap != .rejectedHunk {
+        if isOldSide {
             heldPair = HeldPair(oldSide: line)
         } else if bytes.starts(with: DiffSyntax.hunkPrefix) {
             beginHunk(line)

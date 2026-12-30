@@ -10,7 +10,4 @@ enum HunkGap: Sendable {
     /// Only lines that read as a hunk's content, so the hunk may declare too
     /// few, or a hunk header that can't be read before them.
     case leftovers
-    /// A git diff's hunk header that `git apply` rejects, and what follows
-    /// it.
-    case rejectedHunk
 }
