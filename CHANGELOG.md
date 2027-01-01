@@ -5,37 +5,55 @@ Every notable change to GitDiffKit. The format follows
 follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
 1.0, a minor version may break the API.
 
-## Unreleased
+## 0.4.1 — 2027-01-02
+
+A release of fixes: the API is 0.4.0's. GitDiffKit now finds the same
+files as `git apply` in more damaged and mixed diffs, and keeps the right
+path in more `--no-prefix` diffs. Diffs that git writes with its default
+settings read as before.
 
 ### Changed
 
-- Standardized Swift formatting and organized parser types into separate
-  files. The public API and diff format are unchanged.
+- **Install lines pin 0.4.1.** The README and the Getting Started
+  article depend on `.upToNextMinor(from: "0.4.1")`.
+- **The source is reformatted**, with the parser's types in files of
+  their own.
 
 ### Fixed
 
-- When parsing `git diff --no-prefix`, GitDiffKit now keeps literal
-  directories named `a`, `b`, `c`, `i`, `o` or `w` on added and deleted
-  files. For example, adding `a/New.swift` no longer marks `New.swift`
-  at the repository root as changed.
-- In a plain `diff -u` without `diff ` lines, a hunk that ends before its
-  line counts do no longer takes the next file's `---`, `+++` and `@@`
-  lines for its own content. The next file is read as usual, and the
-  hunk is reported as `hunkCutShort`. The exception is a hunk that lacks
-  exactly one line on each side and has no other damage: the next file's
-  `---` and `+++` lines still complete it, as in `git apply`.
-- In a hunk, or right after one, a line that starts with a backslash but
-  no space after it is no longer taken for `\ No newline at end of file`.
-  Inside a combined diff's hunks, which are only counted, it still is.
-- After a hunk header that can't be read, or a hunk that declares too few
-  lines, a deleted line that starts with `-- ` and an added line that
-  starts with `++ ` are no longer taken for the `---` and `+++` lines of
-  a file that isn't in the diff. As in `git apply`, they start a file
-  there, and after any hunk of a `diff --git` file, only right before a
-  `@@ -` line.
-- Plain `diff -u` files after a combined diff (`diff --cc` or
-  `diff --combined`) are no longer skipped with it, so a stray
-  `diff --cc` line doesn't hide the files after it.
+- **Directories named like a prefix are kept.** In the output of
+  `git diff --no-prefix`, added and deleted files keep a literal first
+  directory named `a`, `b`, `c`, `i`, `o` or `w`. Adding `a/New.swift`
+  no longer marks `New.swift` at the repository root as changed.
+- **A cut-short hunk ends at the next plain file.** When a hunk stops
+  before its line counts are used up and a plain `diff -u` file follows,
+  the hunk no longer takes that file's `---`, `+++` and `@@ -` lines for
+  its own content. The next file is read as usual, and the hunk is
+  reported as `hunkCutShort`. The exception is a hunk that lacks exactly
+  one line on each side and has no other damage: the next file's `---`
+  and `+++` lines still complete it, as in `git apply`.
+- **Damaged hunks add fewer files that aren't in the diff.** After a hunk
+  header that can't be read, or a hunk that declares too few lines, a
+  leftover deleted line that starts with `-- ` and an added one that
+  starts with `++ ` look like a file's `---` and `+++` lines. In a
+  `diff --git` file, they now start another file only right before a
+  `@@ -` line, as in `git apply`. So a plain `diff -u` file after a
+  `diff --git` file is missed when its first hunk header doesn't start
+  with `@@ -`, and its later hunks count as the `diff --git` file's.
+  `git apply` skips such a file too, but rejects the diff if the file has
+  later hunks. In a plain diff, the two lines need the `@@ -` line only
+  when they follow other leftover lines or the unreadable header, with
+  nothing else since the hunk. Elsewhere there they still start a file by
+  themselves, so that a file isn't lost when its own hunk header is
+  damaged.
+- **Plain files after a combined diff are read.** The plain `diff -u`
+  files after a `diff --cc` or `diff --combined` file are no longer
+  skipped with it, so a stray `diff --cc` line doesn't hide them.
+- **Only `\ ` marks a missing final newline.** In a hunk, or right after
+  one, a line that starts with a backslash but no space after it is no
+  longer taken for `\ No newline at end of file`. It's read like any
+  other line there that doesn't belong in a hunk. Inside a combined
+  diff's hunks, which are only counted, it still is a marker.
 
 ## 0.4.0 — 2026-11-20
 

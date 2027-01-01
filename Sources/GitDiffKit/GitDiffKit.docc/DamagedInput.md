@@ -52,7 +52,7 @@ end of input), and ``DamageReport/file`` is the file's header as far as
 it was read.
 
 A hunk that is cut short ends at the next file: at its `diff ` line, or
-in a plain `diff -u`, which has none, at its `---`, `+++` and `@@` lines.
+in a plain `diff -u`, which has none, at its `---`, `+++` and `@@ -` lines.
 One case can't be told from an intact diff. When a plain diff's hunk
 lacks exactly one line on each side and has no other damage, the next
 file's `---` and `+++` lines fill the gap as a deleted and an added
@@ -62,9 +62,21 @@ report. `git apply` reads such a diff the same way.
 A hunk header that can't be read, or that declares too few lines, leaves
 some of the hunk's lines outside it. A deleted line that starts with
 `-- ` and an added one that starts with `++ ` look like a file's `---`
-and `+++` lines there, but start a file only if a `@@ -` line follows, as
-in `git apply`. So right before the file's next hunk, they can't be told
-from another file.
+and `+++` lines there. In a `diff --git` file, they start another file
+only if a `@@ -` line follows, as in `git apply` when it accepts the
+diff. So right before the file's next hunk, they can't be told from
+another file. The same goes in a plain `diff -u` when they follow other
+leftover lines or the unreadable header, with nothing else since the
+hunk. Elsewhere in a plain diff they start a file whatever follows,
+unlike in `git apply`, so that a file isn't lost when its own hunk header
+is damaged.
+
+Where a `@@ -` line has to follow, a plain `diff -u` file is missed when
+its first hunk header doesn't start that way, for example after a
+`diff --git` file. Any file can be missed when its own header is damaged,
+such as its `---` or `+++` line. The hunks that can still be read then
+count as the file's before it. `git apply` skips such a file too, but
+rejects the diff if it can still read one of the file's hunks.
 
 ``ChangedLineNumbers`` doesn't keep reports. To see them alongside changed
 lines, parse with a ``DiffSummary`` too, or write a consumer whose

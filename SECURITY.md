@@ -18,13 +18,24 @@ make it use memory without bound.
   such as a hunk cut short, a line without a marker, or a header value
   that doesn't parse, or it abandons the damaged file. Either way it
   picks up again at the next file header, so the damage stays inside
-  the file it is in. In a plain `diff -u`, a hunk that lacks exactly one
-  line on each side and has no other damage can't be told from a complete
-  one: the next file's `---` and `+++` lines complete it, in `git apply`
-  too. And after a hunk that declares too few lines, a deleted line that
-  starts with `-- ` and an added one that starts with `++ `, right before
-  the next hunk, read as another file, in `git apply` too. The same goes
-  for a hunk header that can't be read, which `git apply` rejects.
+  the file it is in, except in these cases:
+  - A file can be missed when its own header is damaged, such as its
+    `---` or `+++` line. So can a plain `diff -u` file whose first hunk
+    header doesn't start with `@@ -`, for example after a `diff --git`
+    file. The hunks that can still be read then count as the file's
+    before it. `git apply` skips such a file too, but rejects the diff
+    if it can still read one of the file's hunks.
+  - In a plain `diff -u`, a hunk that lacks exactly one line on each
+    side and has no other damage can't be told from a complete one: the
+    next file's `---` and `+++` lines complete it, in `git apply` too.
+  - After a hunk that declares too few lines, or a hunk header that
+    can't be read, a deleted line that starts with `-- ` and an added
+    one that starts with `++ ` can read as another file: right before a
+    `@@ -` line, as in `git apply` when it accepts the diff, and in a
+    plain `diff -u` in other places too.
+
+  [Handling Damaged Input](Sources/GitDiffKit/GitDiffKit.docc/DamagedInput.md)
+  says where.
 - **It reports damage instead of hiding it.** Each repair or abandoned
   file is a `DamageReport` event with its reason, the input line, the
   file, and a severity: `info` for a local recovery, `error` for an
