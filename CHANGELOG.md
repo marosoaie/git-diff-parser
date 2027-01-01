@@ -37,18 +37,23 @@ settings read as before.
   leftover deleted line that starts with `-- ` and an added one that
   starts with `++ ` look like a file's `---` and `+++` lines. In a
   `diff --git` file, they now start another file only right before a
-  `@@ -` line, as in `git apply`. The same goes in a plain `diff -u` when
-  they follow other leftover lines or the unreadable header, with no
-  other text since the hunk. Elsewhere in a plain diff they still start a
-  file by themselves, so that a file isn't lost when its own hunk header
-  is damaged.
+  `@@ -` line, as in `git apply`. So a plain `diff -u` file after a
+  `diff --git` file is missed when its first hunk header doesn't start
+  with `@@ -`, and its later hunks count as the `diff --git` file's.
+  `git apply` skips such a file too, but rejects the diff if the file has
+  later hunks. In a plain diff, the two lines need the `@@ -` line only
+  when they follow other leftover lines or the unreadable header, with
+  nothing else since the hunk. Elsewhere there they still start a file by
+  themselves, so that a file isn't lost when its own hunk header is
+  damaged.
 - **Plain files after a combined diff are read.** The plain `diff -u`
   files after a `diff --cc` or `diff --combined` file are no longer
   skipped with it, so a stray `diff --cc` line doesn't hide them.
 - **Only `\ ` marks a missing final newline.** In a hunk, or right after
   one, a line that starts with a backslash but no space after it is no
-  longer taken for `\ No newline at end of file`. Inside a combined
-  diff's hunks, which are only counted, it still is.
+  longer taken for `\ No newline at end of file`. It's read like any
+  other line there that doesn't belong in a hunk. Inside a combined
+  diff's hunks, which are only counted, it still is a marker.
 
 ## 0.4.0 — 2026-11-20
 
