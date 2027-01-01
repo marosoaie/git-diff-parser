@@ -62,11 +62,13 @@ report. `git apply` reads such a diff the same way.
 A hunk header that can't be read, or that declares too few lines, leaves
 some of the hunk's lines outside it. A deleted line that starts with
 `-- ` and an added one that starts with `++ ` look like a file's `---`
-and `+++` lines there, but start a file only if a `@@ -` line follows, as
-in `git apply`. So right before the file's next hunk, they can't be told
-from another file. In a plain `diff -u`, right after the last line that a
-hunk declares, they start a file whatever follows, unlike in `git apply`,
-so that a file isn't lost when its own hunk header is damaged.
+and `+++` lines there. In a `diff --git` file, they start another file
+only if a `@@ -` line follows, as in `git apply`. So right before the
+file's next hunk, they can't be told from another file. The same goes in
+a plain `diff -u` when they follow other leftover lines or the unreadable
+header, with no other text since the hunk. Elsewhere in a plain diff they
+start a file whatever follows, unlike in `git apply`, so that a file
+isn't lost when its own hunk header is damaged.
 
 ``ChangedLineNumbers`` doesn't keep reports. To see them alongside changed
 lines, parse with a ``DiffSummary`` too, or write a consumer whose
