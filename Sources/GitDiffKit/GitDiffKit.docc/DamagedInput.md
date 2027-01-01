@@ -52,7 +52,7 @@ end of input), and ``DamageReport/file`` is the file's header as far as
 it was read.
 
 A hunk that is cut short ends at the next file: at its `diff ` line, or
-in a plain `diff -u`, which has none, at its `---`, `+++` and `@@` lines.
+in a plain `diff -u`, which has none, at its `---`, `+++` and `@@ -` lines.
 One case can't be told from an intact diff. When a plain diff's hunk
 lacks exactly one line on each side and has no other damage, the next
 file's `---` and `+++` lines fill the gap as a deleted and an added
