@@ -5,7 +5,7 @@ Every notable change to GitDiffKit. The format follows
 follow [semantic versioning](https://semver.org/spec/v2.0.0.html): until
 1.0, a minor version may break the API.
 
-## 0.4.1 — 2027-01-01
+## 0.4.1 — 2027-01-02
 
 A release of fixes: the API is 0.4.0's. GitDiffKit now finds the same
 files as `git apply` in more damaged and mixed diffs, and keeps the right
