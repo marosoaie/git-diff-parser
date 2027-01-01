@@ -64,7 +64,9 @@ some of the hunk's lines outside it. A deleted line that starts with
 `-- ` and an added one that starts with `++ ` look like a file's `---`
 and `+++` lines there, but start a file only if a `@@ -` line follows, as
 in `git apply`. So right before the file's next hunk, they can't be told
-from another file.
+from another file. In a plain `diff -u`, right after the last line that a
+hunk declares, they start a file whatever follows, unlike in `git apply`,
+so that a file isn't lost when its own hunk header is damaged.
 
 ``ChangedLineNumbers`` doesn't keep reports. To see them alongside changed
 lines, parse with a ``DiffSummary`` too, or write a consumer whose

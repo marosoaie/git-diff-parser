@@ -38,6 +38,9 @@ settings read as before.
   with `++ ` are no longer taken for the `---` and `+++` lines of a file
   that isn't in the diff. As in `git apply`, they start a file there, and
   after any hunk of a `diff --git` file, only right before a `@@ -` line.
+  The exception is a plain `diff -u`: right after the last line a hunk
+  declares, they still start a file whatever follows, so that a file
+  isn't lost when its own hunk header is damaged.
 - **Plain files after a combined diff are read.** A `diff --cc` or
   `diff --combined` file no longer takes the plain `diff -u` files after
   it along, so a stray `diff --cc` line doesn't hide them.
